@@ -1,6 +1,6 @@
 {
-  "name": "Teidai Atlas — 帝大研索",
-  "description": "日本旧帝国大学大学院检索与导师研究室数据平台，提供院校与专业报录比、招生人数、国籍结构及教授团队成员详情。",
+  "name": "Gakuin Atlas",
+  "description": "日本大学院检索与导师研究室数据平台，提供院校与专业报录比、招生人数、国籍结构及教授团队成员详情。",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

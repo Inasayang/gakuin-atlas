@@ -1,6 +1,6 @@
-import { ArrowRight, ExternalLink, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, RotateCcw, Search, X } from 'lucide-react';
 import { motion } from 'motion/react';
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { UIStrings } from '../i18n/translations';
 import {
   calculateAdmissionRatePct,
@@ -8,6 +8,7 @@ import {
   tText,
 } from '../shared/analytics';
 import type { FieldCategory, Locale, Major, University } from '../shared/types';
+import { Ruby } from './FuriganaContext';
 import { NationalityBar } from './NationalityBar';
 
 const FIELDS: (FieldCategory | 'all')[] = [
@@ -59,6 +60,24 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
   locale,
   t,
 }) => {
+  const uniUrlBySlug = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const u of universities) {
+      map.set(u.slug, u.officialUrl);
+    }
+    return map;
+  }, [universities]);
+  const PAGE_SIZE = 30;
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, universitySlug, field, englishOnly, sortBy, majors.length]);
+
+  const totalPages = Math.max(1, Math.ceil(majors.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedMajors = majors.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E5E2DC] pb-6 dark:border-[#272A32]">
@@ -66,14 +85,18 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
           className="text-2xl font-semibold text-[#18181B] sm:text-3xl dark:text-[#F4F4F5]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          {t.nav.majors}
+          <Ruby text={t.nav.majors} />
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-[#57534E] dark:text-[#A1A1AA]">
-          {locale === 'zh'
-            ? '横向检索七所旧帝大重点研究科与专攻的在籍人数、年度报录比、录取率、英文授课通道与国籍分布。'
-            : locale === 'ja'
-              ? '旧帝大7校の主要研究科・専攻について、在籍人数・志願倍率・合格率・英語入試・国籍構成を横断比較できます。'
-              : 'Cross-filter flagship graduate departments across all seven Imperial Universities by headcount, acceptance ratio, English tracks, and nationality composition.'}
+          <Ruby
+            text={
+              locale === 'zh'
+                ? '横向检索全日本 670 所设大学院高校的重点研究科与专攻，包含在籍规模、参考报录比、英文授课通道与国籍分布。'
+                : locale === 'ja'
+                  ? '日本全国670大学の主要研究科・専攻について、在籍規模・志願倍率・英語入試・国籍構成を横断比較できます。'
+                  : 'Cross-filter accredited graduate schools and departments across all 670 Japanese graduate universities by headcount, acceptance ratio, English tracks, and nationality mix.'
+            }
+          />
         </p>
       </div>
 
@@ -152,7 +175,7 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
                 onChange={(e) => onEnglishOnlyChange(e.target.checked)}
                 className="h-4 w-4 rounded border-[#D4D1C9] accent-[#1B3B5A] dark:accent-[#5B9BD5]"
               />
-              <span className="whitespace-nowrap">{t.major.yes}</span>
+              <span className="whitespace-nowrap"><Ruby text={t.major.yes} /></span>
             </label>
           </div>
         </div>
@@ -181,7 +204,7 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
                     />
                   )}
                   <span className="relative z-10">
-                    {f === 'all' ? t.filters.allFields : t.fields[f]}
+                    <Ruby text={f === 'all' ? t.filters.allFields : t.fields[f]} />
                   </span>
                 </button>
               );
@@ -189,7 +212,7 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
           </div>
 
           <div className="flex items-center gap-3 text-xs text-[#57534E] dark:text-[#A1A1AA]">
-            <span className="font-mono tabular-nums">{t.filters.resultsCount(majors.length)}</span>
+            <span className="font-mono tabular-nums"><Ruby text={t.filters.resultsCount(majors.length)} /></span>
             {(search || universitySlug !== 'all' || field !== 'all' || englishOnly) && (
               <button
                 type="button"
@@ -197,7 +220,7 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
                 className="inline-flex cursor-pointer items-center gap-1 font-medium text-[#1B3B5A] hover:underline dark:text-[#5B9BD5]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>{t.filters.resetFilters}</span>
+                <span><Ruby text={t.filters.resetFilters} /></span>
               </button>
             )}
           </div>
@@ -209,25 +232,25 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
         <div className="h-80 animate-pulse rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] dark:border-[#2B2E36] dark:bg-[#181A1E]" />
       ) : majors.length === 0 ? (
         <div className="rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] p-12 text-center dark:border-[#2B2E36] dark:bg-[#181A1E]">
-          <p className="text-base font-medium text-[#18181B] dark:text-[#F4F4F5]">{t.states.emptyTitle}</p>
-          <p className="mt-1 text-sm text-[#57534E] dark:text-[#A1A1AA]">{t.states.emptyDesc}</p>
+          <p className="text-base font-medium text-[#18181B] dark:text-[#F4F4F5]"><Ruby text={t.states.emptyTitle} /></p>
+          <p className="mt-1 text-sm text-[#57534E] dark:text-[#A1A1AA]"><Ruby text={t.states.emptyDesc} /></p>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] dark:border-[#2B2E36] dark:bg-[#181A1E]">
           <table className="w-full min-w-[920px] border-collapse text-left text-sm" data-testid="majors-table">
             <thead>
               <tr className="border-b border-[#E5E2DC] bg-[#F8F7F4] text-xs font-medium text-[#57534E] dark:border-[#2B2E36] dark:bg-[#14161A] dark:text-[#A1A1AA]">
-                <th className="px-4 py-3">{t.major.majorName}</th>
-                <th className="px-4 py-3 text-right">{t.major.headcount}</th>
-                <th className="px-4 py-3 text-right">{t.major.applicantsAdmitted}</th>
-                <th className="px-4 py-3 text-right">{t.major.ratio}</th>
-                <th className="px-4 py-3 text-right">{t.major.intlShare}</th>
-                <th className="px-4 py-3 w-56">{t.major.nationalityMix}</th>
-                <th className="px-4 py-3 text-right">{t.major.viewUniversity}</th>
+                <th className="px-4 py-3"><Ruby text={t.major.majorName} /></th>
+                <th className="px-4 py-3 text-right"><Ruby text={t.major.headcount} /></th>
+                <th className="px-4 py-3 text-right"><Ruby text={t.major.applicantsAdmitted} /></th>
+                <th className="px-4 py-3 text-right"><Ruby text={t.major.ratio} /></th>
+                <th className="px-4 py-3 text-right"><Ruby text={t.major.intlShare} /></th>
+                <th className="px-4 py-3 w-56"><Ruby text={t.major.nationalityMix} /></th>
+                <th className="px-4 py-3 text-right"><Ruby text={t.major.viewUniversity} /></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EFECE6] dark:divide-[#252830]">
-              {majors.map((m) => {
+              {pagedMajors.map((m) => {
                 const lvl = getCompetitionLevel(m.acceptanceRatio);
                 const admitPct = calculateAdmissionRatePct(m.applicants, m.admitted);
                 const ratioCls =
@@ -240,14 +263,26 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
                   <tr key={m.id} className="transition-colors hover:bg-[#F8F7F4] dark:hover:bg-[#1E2128]">
                     <td className="px-4 py-4 align-top">
                       <p className="font-semibold text-[#18181B] dark:text-[#F4F4F5]">
-                        {tText(m.name, locale)}
+                        <Ruby text={tText(m.name, locale)} />
                       </p>
                       <p className="mt-0.5 text-xs text-[#78716C] dark:text-[#A1A1AA]">
-                        {tText(m.universityName, locale)} · {tText(m.graduateSchool, locale)} ·{' '}
-                        {m.englishProgram ? t.major.yes : t.major.japaneseTrack}
+                        {uniUrlBySlug.get(m.universitySlug) ? (
+                          <a
+                            href={uniUrlBySlug.get(m.universitySlug)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-[#57534E] transition-colors hover:text-[#1B3B5A] hover:underline dark:text-[#D4D4D8] dark:hover:text-[#5B9BD5]"
+                          >
+                            <Ruby text={tText(m.universityName, locale)} />
+                          </a>
+                        ) : (
+                          <Ruby text={tText(m.universityName, locale)} />
+                        )}{' '}
+                        · <Ruby text={tText(m.graduateSchool, locale)} /> ·{' '}
+                        <Ruby text={m.englishProgram ? t.major.yes : t.major.japaneseTrack} />
                       </p>
                       <p className="mt-1 text-xs text-[#57534E] dark:text-[#A1A1AA]">
-                        {tText(m.examNote, locale)}
+                        <Ruby text={tText(m.examNote, locale)} />
                       </p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
                         <a
@@ -256,7 +291,7 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 font-medium text-[#1B3B5A] hover:underline dark:text-[#5B9BD5]"
                         >
-                          <span>{t.sources.departmentSite}</span>
+                          <span><Ruby text={t.sources.departmentSite} /></span>
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />
                         </a>
                         <span className="text-[#D4D1C9] dark:text-[#3F434F]" aria-hidden="true">/</span>
@@ -266,19 +301,19 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[#57534E] hover:text-[#1B3B5A] hover:underline dark:text-[#A1A1AA] dark:hover:text-[#5B9BD5]"
                         >
-                          <span>{t.sources.admissionGuide}</span>
+                          <span><Ruby text={t.sources.admissionGuide} /></span>
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />
                         </a>
                         <span className="text-[#D4D1C9] dark:text-[#3F434F]" aria-hidden="true">·</span>
                         <span className="text-[#78716C] dark:text-[#71717A]">
-                          {tText(m.dataSourceLabel, locale)}
+                          <Ruby text={tText(m.dataSourceLabel, locale)} />
                         </span>
                       </div>
                     </td>
                     <td className="px-4 py-4 align-top text-right font-mono tabular-nums text-[#18181B] dark:text-[#F4F4F5]">
                       <div>{m.headcount}</div>
                       <div className="text-[11px] text-[#78716C] dark:text-[#A1A1AA]">
-                        {t.major.quota} {m.quota}
+                        <Ruby text={t.major.quota} /> {m.quota}
                       </div>
                     </td>
                     <td className="px-4 py-4 align-top text-right font-mono tabular-nums text-[#57534E] dark:text-[#A1A1AA]">
@@ -289,7 +324,7 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
                         {m.acceptanceRatio.toFixed(2)}:1
                       </div>
                       <div className="font-mono text-[11px] tabular-nums text-[#78716C] dark:text-[#A1A1AA]">
-                        {t.competition[lvl]} · {admitPct}%
+                        <Ruby text={t.competition[lvl]} /> · {admitPct}%
                       </div>
                     </td>
                     <td className="px-4 py-4 align-top text-right font-mono font-medium tabular-nums text-[#18181B] dark:text-[#F4F4F5]">
@@ -304,7 +339,7 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
                         onClick={() => onSelectUniversity(m.universitySlug)}
                         className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#1B3B5A] hover:underline whitespace-nowrap dark:text-[#5B9BD5]"
                       >
-                        <span>{t.major.viewUniversity}</span>
+                        <span><Ruby text={t.major.viewUniversity} /></span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     </td>
@@ -313,6 +348,33 @@ export const MajorsView: React.FC<MajorsViewProps> = ({
               })}
             </tbody>
           </table>
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-[#E5E2DC] bg-[#F8F7F4] px-4 py-3 text-xs dark:border-[#2B2E36] dark:bg-[#14161A]">
+              <span className="font-mono tabular-nums text-[#57534E] dark:text-[#A1A1AA]">
+                <Ruby text={t.filters.pageInfo(safePage, totalPages)} /> · <Ruby text={t.filters.resultsCount(majors.length)} />
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#D4D1C9] bg-[#FFFFFF] px-3 py-1.5 font-medium text-[#18181B] transition-colors hover:border-[#1B3B5A] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#323640] dark:bg-[#181A1E] dark:text-[#F4F4F5] dark:hover:border-[#5B9BD5]"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span><Ruby text={t.filters.prevPage} /></span>
+                </button>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#D4D1C9] bg-[#FFFFFF] px-3 py-1.5 font-medium text-[#18181B] transition-colors hover:border-[#1B3B5A] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#323640] dark:bg-[#181A1E] dark:text-[#F4F4F5] dark:hover:border-[#5B9BD5]"
+                >
+                  <span><Ruby text={t.filters.nextPage} /></span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

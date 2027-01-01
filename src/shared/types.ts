@@ -6,6 +6,11 @@ export interface LocalizedText {
   en: string;
 }
 
+export interface FuriganaSegment {
+  t: string;
+  r?: string;
+}
+
 export type FieldCategory =
   | 'cs_ai'
   | 'engineering'
@@ -63,7 +68,10 @@ export type UniversityTier =
   | 'march'
   | 'regional_national'
   | 'seiseimeigaku'
-  | 'nittokomasen';
+  | 'nittokomasen'
+  | 'national_other'
+  | 'public_uni'
+  | 'private_uni';
 
 export type OwnershipType = 'national' | 'public' | 'private';
 
@@ -90,8 +98,12 @@ export interface University {
   acceptanceRatio: number;
   internationalRatioPct: number;
   tuitionJpy: number;
+  theRank?: string;
+  usNewsRank?: string;
+  csRank?: string;
   qsRank: number;
   officialUrl: string;
+  logoUrl?: string;
   admissionsUrl: string;
   dataSourceUrl: string;
   dataSourceLabel: LocalizedText;

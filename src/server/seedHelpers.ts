@@ -26,3 +26,15 @@ export function makeNats(entries: [NationalityCode, number][]): NationalityStat[
     percentage: total > 0 ? Math.round((count / total) * 1000) / 10 : 0,
   }));
 }
+
+export const OFFICIAL_CONTACT_NOTE = '研究室公式サイト参照 / Via Official Lab Page';
+
+export function buildResearchmapUrl(uniNameJa: string, profNameJa: string): string {
+  const cleanName = profNameJa.replace(/\s+/g, '');
+  return `https://researchmap.jp/researchers?affiliation=${encodeURIComponent(uniNameJa)}&q=${encodeURIComponent(cleanName)}`;
+}
+
+export function buildKakenUrl(uniNameJa: string, profNameJa: string): string {
+  return `https://kaken.nii.ac.jp/ja/search/?kw=${encodeURIComponent(`${uniNameJa} ${profNameJa}`)}`;
+}
+

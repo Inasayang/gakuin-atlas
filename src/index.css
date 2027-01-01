@@ -44,3 +44,43 @@
 .dark ::-webkit-scrollbar-thumb {
   background: #2f333c;
 }
+
+/* Editorial Japanese furigana (<ruby>/<rt>) typography */
+ruby.ja-ruby {
+  ruby-position: over;
+  ruby-align: center;
+  font-feature-settings: "palt" 0;
+}
+
+ruby.ja-ruby rt {
+  font-family: "Noto Sans JP", var(--font-sans);
+  font-size: 0.54em;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: currentColor;
+  opacity: 0.72;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html[lang="ja"][data-furigana="on"] h1,
+html[lang="ja"][data-furigana="on"] h2,
+html[lang="ja"][data-furigana="on"] h3,
+html[lang="ja"][data-furigana="on"] h4 {
+  line-height: 1.55;
+}
+
+html[lang="ja"][data-furigana="on"] p,
+html[lang="ja"][data-furigana="on"] li,
+html[lang="ja"][data-furigana="on"] td,
+html[lang="ja"][data-furigana="on"] th {
+  line-height: 1.85;
+}
+
+/* Prevent overflow:hidden on .truncate from clipping <rt> furigana */
+html[lang="ja"][data-furigana="on"] .truncate:has(ruby.ja-ruby) {
+  padding-top: 0.45em;
+  margin-top: -0.45em;
+}
+

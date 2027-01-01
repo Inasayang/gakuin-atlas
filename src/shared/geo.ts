@@ -127,27 +127,33 @@ export const MAP_REGION_PRESETS: MapRegionPreset[] = [
   },
   {
     id: 'Kyushu',
-    label: { zh: '九州', ja: '九州', en: 'Kyushu' },
-    center: { lat: 33.32, lng: 130.45 },
-    zoom: 8.3,
+    label: { zh: '九州・冲绳', ja: '九州・沖縄', en: 'Kyushu & Okinawa' },
+    center: { lat: 32.85, lng: 130.45 },
+    zoom: 7.2,
   },
   {
     id: 'Tohoku',
     label: { zh: '东北', ja: '東北', en: 'Tohoku' },
     center: { lat: 38.254, lng: 140.874 },
-    zoom: 11,
+    zoom: 7.8,
   },
   {
     id: 'Chugoku',
     label: { zh: '中国地方', ja: '中国地方', en: 'Chugoku' },
     center: { lat: 34.53, lng: 133.2 },
-    zoom: 8.5,
+    zoom: 8.2,
+  },
+  {
+    id: 'Shikoku',
+    label: { zh: '四国', ja: '四国', en: 'Shikoku' },
+    center: { lat: 33.75, lng: 133.55 },
+    zoom: 8.4,
   },
   {
     id: 'Hokkaido',
     label: { zh: '北海道', ja: '北海道', en: 'Hokkaido' },
     center: { lat: 43.075, lng: 141.341 },
-    zoom: 11,
+    zoom: 7.5,
   },
 ];
 
@@ -161,6 +167,9 @@ export const TIER_MARKER_COLORS: Record<UniversityTier, { light: string; dark: s
   regional_national: { light: '#3F6212', dark: '#A3E635' },
   seiseimeigaku: { light: '#9A3412', dark: '#FB923C' },
   nittokomasen: { light: '#475569', dark: '#94A3B8' },
+  national_other: { light: '#0369A1', dark: '#38BDF8' },
+  public_uni: { light: '#15803D', dark: '#4ADE80' },
+  private_uni: { light: '#64748B', dark: '#CBD5E1' },
 };
 
 export function getUniversityCoords(slug: string): LatLng {

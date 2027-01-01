@@ -14,6 +14,17 @@ import { SEED_PROFESSORS } from '../server/seedProfessors';
 import { SEED_MAJORS, SEED_UNIVERSITIES } from '../server/seedUniversities';
 import type { UniversityTier } from './types';
 
+const CURATED_TIERS = new Set<UniversityTier>([
+  'teidai',
+  'top_national',
+  'sokeijori',
+  'kankandoritsu',
+  'march',
+  'regional_national',
+  'seiseimeigaku',
+  'nittokomasen',
+]);
+
 test('calculateAcceptanceRatio and calculateAdmissionRatePct compute accurate metrics', () => {
   assert.equal(calculateAcceptanceRatio(300, 100), 3);
   assert.equal(calculateAcceptanceRatio(446, 112), 3.98);
@@ -24,8 +35,8 @@ test('calculateAcceptanceRatio and calculateAdmissionRatePct compute accurate me
   assert.equal(getCompetitionLevel(2.0), 'moderate');
 });
 
-test('all 61 universities span all 8 Japanese tiers accurately with zero duplicates', () => {
-  assert.equal(SEED_UNIVERSITIES.length, 61);
+test('all 670 active MEXT graduate universities span all 11 tiers and 3 ownership types with zero duplicates', () => {
+  assert.equal(SEED_UNIVERSITIES.length, 670);
 
   const expectedTierCounts: Record<UniversityTier, number> = {
     teidai: 7,
@@ -36,12 +47,20 @@ test('all 61 universities span all 8 Japanese tiers accurately with zero duplica
     regional_national: 10,
     seiseimeigaku: 10,
     nittokomasen: 8,
+    national_other: 57,
+    public_uni: 88,
+    private_uni: 464,
   };
 
   for (const [tier, expected] of Object.entries(expectedTierCounts) as [UniversityTier, number][]) {
     const filtered = filterAndSortUniversities(SEED_UNIVERSITIES, { tier });
     assert.equal(filtered.length, expected, `Tier ${tier} should have ${expected} universities`);
   }
+
+  // Verify official MEXT FY2025 active graduate school ownership breakdown
+  assert.equal(filterAndSortUniversities(SEED_UNIVERSITIES, { ownership: 'national' }).length, 85);
+  assert.equal(filterAndSortUniversities(SEED_UNIVERSITIES, { ownership: 'public' }).length, 90);
+  assert.equal(filterAndSortUniversities(SEED_UNIVERSITIES, { ownership: 'private' }).length, 495);
 
   const slugs = new Set(SEED_UNIVERSITIES.map((u) => u.slug));
   const ids = new Set(SEED_UNIVERSITIES.map((u) => u.id));
@@ -59,21 +78,36 @@ test('all 61 universities span all 8 Japanese tiers accurately with zero duplica
     );
   }
 
-  // Verify region filters including Chugoku
+  // Verify region filters including Chugoku & Shikoku
   const chugoku = filterAndSortUniversities(SEED_UNIVERSITIES, { region: 'Chugoku' });
-  assert.deepEqual(
-    chugoku.map((u) => u.slug).sort(),
-    ['hiroshima', 'okayama']
-  );
+  assert.ok(chugoku.some((u) => u.slug === 'hiroshima') && chugoku.some((u) => u.slug === 'okayama'));
+  assert.ok(chugoku.length >= 25, `Expected Chugoku to have >= 25 graduate universities, got ${chugoku.length}`);
 
-  // Verify search across tiers
+  const shikoku = filterAndSortUniversities(SEED_UNIVERSITIES, { region: 'Shikoku' });
+  assert.ok(shikoku.length >= 10, `Expected Shikoku to have >= 10 graduate universities, got ${shikoku.length}`);
+  assert.ok(shikoku.some((u) => u.name.ja === '愛媛大学'), 'Expected Ehime University in Shikoku');
+
+  // Verify search across flagship curated and nationwide MEXT graduate universities
   assert.equal(filterAndSortUniversities(SEED_UNIVERSITIES, { search: '早稻田' })[0]?.slug, 'waseda');
   assert.equal(filterAndSortUniversities(SEED_UNIVERSITIES, { search: '明治大学' })[0]?.slug, 'meiji');
   assert.equal(filterAndSortUniversities(SEED_UNIVERSITIES, { search: '芝浦工業' })[0]?.slug, 'shibaura');
   assert.equal(filterAndSortUniversities(SEED_UNIVERSITIES, { search: '近畿大学' })[0]?.slug, 'kindai');
+  assert.ok(
+    filterAndSortUniversities(SEED_UNIVERSITIES, { search: '沖縄科学技術大学院大学' }).length === 1,
+    'OIST should be searchable'
+  );
+  assert.ok(
+    filterAndSortUniversities(SEED_UNIVERSITIES, { search: '奈良先端科学技術大学院大学' }).length === 1,
+    'NAIST should be searchable'
+  );
+  assert.ok(
+    filterAndSortUniversities(SEED_UNIVERSITIES, { search: '東京芸術大学' }).length === 1 &&
+      filterAndSortUniversities(SEED_UNIVERSITIES, { search: '东京艺术大学' }).length === 1,
+    'Tokyo Geidai should be searchable in both ja and zh'
+  );
 });
 
-test('strict mathematical and demographic consistency across all 61 universities', () => {
+test('strict mathematical and demographic consistency across all 670 universities', () => {
   for (const u of SEED_UNIVERSITIES) {
     assert.equal(
       u.totalGradStudents,
@@ -114,13 +148,13 @@ test('strict mathematical and demographic consistency across all 61 universities
         `${u.slug}: national university tuition (${u.tuitionJpy}) out of authentic 535,800–650,000 JPY range`
       );
     } else if (u.ownership === 'private') {
-      assert.ok(u.tuitionJpy >= 700000, `${u.slug}: private university tuition unrealistically low`);
+      assert.ok(u.tuitionJpy >= 400000, `${u.slug}: private university tuition unrealistically low (${u.tuitionJpy})`);
     }
   }
 });
 
-test('all 159 majors align mathematically and UTokyo covers all 15 graduate schools', () => {
-  assert.equal(SEED_MAJORS.length, 159);
+test('all 1,451 majors align mathematically and every university has at least 1 real graduate major', () => {
+  assert.equal(SEED_MAJORS.length, 1451);
   const uniMap = new Map(SEED_UNIVERSITIES.map((u) => [u.slug, u]));
   const majorIds = new Set<string>();
   const majorsPerUni = new Map<string, number>();
@@ -150,10 +184,12 @@ test('all 159 majors align mathematically and UTokyo covers all 15 graduate scho
   }
 
   for (const u of SEED_UNIVERSITIES) {
-    assert.ok(
-      (majorsPerUni.get(u.slug) ?? 0) >= 2,
-      `University ${u.slug} has fewer than 2 majors`
-    );
+    const count = majorsPerUni.get(u.slug) ?? 0;
+    if (CURATED_TIERS.has(u.tier)) {
+      assert.ok(count >= 2, `Curated university ${u.slug} has fewer than 2 majors (${count})`);
+    } else {
+      assert.ok(count >= 1, `MEXT university ${u.slug} has no indexed graduate majors`);
+    }
   }
 
   assert.equal(majorsPerUni.get('utokyo'), 15, 'UTokyo should cover all 15 official graduate schools');
@@ -162,11 +198,11 @@ test('all 159 majors align mathematically and UTokyo covers all 15 graduate scho
   }
 
   const csMajors = filterAndSortMajors(SEED_MAJORS, { fieldCategory: 'cs_ai', sortBy: 'ratio_desc' });
-  assert.ok(csMajors.length >= 25);
+  assert.ok(csMajors.length >= 40);
   assert.ok(csMajors[0].acceptanceRatio >= csMajors[1].acceptanceRatio);
 });
 
-test('all 88 professors align with universities & majors and have valid sub-teams and member rosters', () => {
+test('all 88 curated professors align with flagship universities & majors and have valid sub-teams', () => {
   assert.equal(SEED_PROFESSORS.length, 88);
   const uniMap = new Map(SEED_UNIVERSITIES.map((u) => [u.slug, u]));
   const majorMap = new Map(SEED_MAJORS.map((m) => [m.id, m]));
@@ -228,10 +264,12 @@ test('all 88 professors align with universities & majors and have valid sub-team
   }
 
   for (const u of SEED_UNIVERSITIES) {
-    assert.ok(
-      (profsPerUni.get(u.slug) ?? 0) >= 1,
-      `University ${u.slug} has no indexed professor/lab`
-    );
+    if (CURATED_TIERS.has(u.tier)) {
+      assert.ok(
+        (profsPerUni.get(u.slug) ?? 0) >= 1,
+        `Flagship university ${u.slug} has no indexed professor/lab`
+      );
+    }
   }
 
   assert.equal(profsPerUni.get('utokyo'), 10, 'UTokyo should have 10 profiled multi-team labs');
@@ -244,9 +282,10 @@ test('all 88 professors align with universities & majors and have valid sub-team
   assert.ok(byGerman.length >= 1);
 });
 
-test('all universities, majors, and professors include valid HTTPS official links, scale metadata, and data sources', () => {
+test('all 670 universities and 1,451 majors include valid HTTPS official links, scale metadata, and data sources', () => {
   for (const u of SEED_UNIVERSITIES) {
     assert.ok(u.officialUrl.startsWith('https://'), `Missing officialUrl on ${u.slug}`);
+    assert.ok(u.logoUrl?.startsWith('https://'), `Missing logoUrl on ${u.slug}`);
     assert.ok(u.admissionsUrl.startsWith('https://'), `Missing admissionsUrl on ${u.slug}`);
     assert.ok(u.dataSourceUrl.startsWith('https://'), `Missing dataSourceUrl on ${u.slug}`);
     assert.ok(
@@ -254,8 +293,8 @@ test('all universities, majors, and professors include valid HTTPS official link
       `Missing facultyDirectoryUrl on ${u.slug}`
     );
     assert.ok((u.officialGradSchoolCount ?? 0) >= 1, `Missing officialGradSchoolCount on ${u.slug}`);
-    assert.ok((u.officialMajorCount ?? 0) >= 5, `Missing officialMajorCount on ${u.slug}`);
-    assert.ok((u.officialFacultyCount ?? 0) >= 100, `Missing officialFacultyCount on ${u.slug}`);
+    assert.ok((u.officialMajorCount ?? 0) >= 1, `Missing officialMajorCount on ${u.slug}`);
+    assert.ok((u.officialFacultyCount ?? 0) >= 10, `Missing officialFacultyCount on ${u.slug}`);
     assert.ok(u.dataSourceLabel.zh.length > 0 && u.dataSourceLabel.ja.length > 0 && u.dataSourceLabel.en.length > 0);
   }
   for (const m of SEED_MAJORS) {
@@ -265,7 +304,7 @@ test('all universities, majors, and professors include valid HTTPS official link
   }
 });
 
-test('all 61 universities have verified Japan campus coordinates and pure geo helpers work accurately', async () => {
+test('all 670 universities have verified Japan campus coordinates and pure geo helpers work accurately', async () => {
   const {
     UNIVERSITY_COORDS,
     getUniversityCoords,
@@ -277,11 +316,15 @@ test('all 61 universities have verified Japan campus coordinates and pure geo he
 
   assert.equal(Object.keys(UNIVERSITY_COORDS).length, 61);
   for (const u of SEED_UNIVERSITIES) {
-    const c = getUniversityCoords(u.slug);
-    assert.equal(u.lat, c.lat, `${u.slug}: lat mismatch`);
-    assert.equal(u.lng, c.lng, `${u.slug}: lng mismatch`);
-    assert.ok(c.lat >= 30 && c.lat <= 45.6, `${u.slug}: lat ${c.lat} outside Japan bounds`);
-    assert.ok(c.lng >= 128 && c.lng <= 146, `${u.slug}: lng ${c.lng} outside Japan bounds`);
+    const lat = u.lat ?? getUniversityCoords(u.slug).lat;
+    const lng = u.lng ?? getUniversityCoords(u.slug).lng;
+    assert.ok(typeof u.lat === 'number' && typeof u.lng === 'number', `${u.slug}: missing direct lat/lng`);
+    if (UNIVERSITY_COORDS[u.slug]) {
+      assert.equal(u.lat, UNIVERSITY_COORDS[u.slug].lat, `${u.slug}: lat mismatch`);
+      assert.equal(u.lng, UNIVERSITY_COORDS[u.slug].lng, `${u.slug}: lng mismatch`);
+    }
+    assert.ok(lat >= 24.0 && lat <= 45.6, `${u.slug}: lat ${lat} outside Japan bounds`);
+    assert.ok(lng >= 123.0 && lng <= 146.0, `${u.slug}: lng ${lng} outside Japan bounds`);
     assert.ok(getTierMarkerColor(u.tier, false).startsWith('#'));
     assert.ok(getTierMarkerColor(u.tier, true).startsWith('#'));
   }
@@ -291,7 +334,7 @@ test('all 61 universities have verified Japan campus coordinates and pure geo he
   assert.equal(getBeaconScale(450), 'sm');
 
   const sorted = sortUniversitiesByLatitudeDesc(SEED_UNIVERSITIES);
-  assert.equal(sorted[0].slug, 'hokkaido');
-  assert.equal(sorted[sorted.length - 1].slug, 'nagasaki');
-  assert.ok(MAP_REGION_PRESETS.length === 8);
+  assert.ok((sorted[0].lat ?? 0) >= 43.0, 'Northernmost university should be in Hokkaido');
+  assert.ok((sorted[sorted.length - 1].lat ?? 99) <= 27.0, 'Southernmost university should be in Okinawa');
+  assert.equal(MAP_REGION_PRESETS.length, 9);
 });

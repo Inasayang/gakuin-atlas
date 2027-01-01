@@ -13,6 +13,12 @@ export interface UIStrings {
     toDark: string;
     toLight: string;
   };
+  furigana: {
+    label: string;
+    shortLabel: string;
+    turnOn: string;
+    turnOff: string;
+  };
   hero: {
     eyebrow: string;
     title: string;
@@ -30,6 +36,7 @@ export interface UIStrings {
     searchMajorsPlaceholder: string;
     searchProfessorsPlaceholder: string;
     allRegions: string;
+    allOwnership: string;
     allUniversities: string;
     allFields: string;
     allNationalities: string;
@@ -44,6 +51,10 @@ export interface UIStrings {
     sortIntlDesc: string;
     resetFilters: string;
     resultsCount: (n: number) => string;
+    prevPage: string;
+    nextPage: string;
+    pageInfo: (page: number, totalPages: number) => string;
+    loadMore: (remaining: number) => string;
   };
   university: {
     founded: string;
@@ -56,7 +67,11 @@ export interface UIStrings {
     admissionRate: string;
     intlShare: string;
     tuition: string;
+    theRank: string;
+    usNewsRank: string;
+    csRank: string;
     qsRank: string;
+    unranked: string;
     majorsCount: string;
     professorsCount: string;
     nationalityDistribution: string;
@@ -75,6 +90,7 @@ export interface UIStrings {
     coverageNote: (indexedMajors: number, totalMajors: number, indexedLabs: number, totalFaculty: number) => string;
     majorsCoverageBadge: (indexed: number, total: number) => string;
     labsCoverageBadge: (indexed: number, faculty: number) => string;
+    noCuratedLabsNote: (facultyCount: number) => string;
   };
   major: {
     graduateSchool: string;
@@ -156,6 +172,7 @@ export interface UIStrings {
   };
   sources: {
     officialSite: string;
+    officialLogo: string;
     admissionsPortal: string;
     officialStats: string;
     departmentSite: string;
@@ -218,25 +235,32 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       toDark: '切换至深色模式',
       toLight: '切换至浅色模式',
     },
+    furigana: {
+      label: '振假名',
+      shortLabel: '振假名',
+      turnOn: '开启日语振假名',
+      turnOff: '关闭日语振假名',
+    },
     hero: {
-      eyebrow: '日本名校大学院情报档案 · 旧帝大至日东驹专 / 产近甲龙全梯队',
-      title: '精准检索日本大学院梯队、报录比与导师团队全貌',
+      eyebrow: '全日本大学院情报档案 · 文部科学省（MEXT）全 670 所有大学院高校完整收录',
+      title: '精准检索全日本 670 所大学院梯队、报录比与导师团队全貌',
       subtitle:
-        '完整覆盖旧帝大、一工神与上位国公立、早庆上理、关关同立、MARCH、5S/地方工科国立、成成明学/四工大及日东驹专/产近甲龙共 61 所高校。深入至研究科报录比、国籍构成，以及教授名下细分研究小组与成员档案。',
-      ctaExplore: '检索 61 所日本高校',
+        '完整收录全日本所有开设大学院的 670 所国立（85所）、公立（90所）与私立及专门职大学（495所）。从旧帝大、早庆、MARCH 到全国地方国公立、先端大学院大学与私立研究科，一站检索报录比、官方定员与研究团队档案。',
+      ctaExplore: '检索全部 670 所高校',
       ctaMap: '全日本地图视图',
       ctaLabs: '浏览导师与团队',
-      metricUniversities: '覆盖日本高校总数',
-      metricGradStudents: '在籍大学院生总数',
-      metricAvgRatio: '全校综合平均报录比',
-      metricLabsMembers: '已收录导师 / 团队成员',
+      metricUniversities: '覆盖全日本有大学院高校',
+      metricGradStudents: '在籍大学院生总规模',
+      metricAvgRatio: '全国平均参考报录比',
+      metricLabsMembers: '深度解析导师 / 团队成员',
     },
     filters: {
-      searchUniversitiesPlaceholder: '搜索大学名称、城市、地区（如：早稻田、明治、关西、东京科学）...',
-      searchMajorsPlaceholder: '搜索研究科、专业名称、大学（如：计算机、建筑、经济学）...',
+      searchUniversitiesPlaceholder: '搜索任意日本大学名称、城市或地区（如：东京大学、奈良先端、筑波、早稻田、冲绳）...',
+      searchMajorsPlaceholder: '搜索研究科、专业名称、大学（如：计算机、建筑、经济学、医学）...',
       searchProfessorsPlaceholder: '搜索导师姓名、研究方向、子团队、成员出生地或国籍...',
       allRegions: '全部地区',
-      allUniversities: '全部院校',
+      allOwnership: '全部性质',
+      allUniversities: '全部 670 所高校',
       allFields: '全部学科领域',
       allNationalities: '全部成员国籍',
       englishOnly: '支持英文授课/指导',
@@ -250,6 +274,10 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       sortIntlDesc: '留学生占比从高到低',
       resetFilters: '重置筛选',
       resultsCount: (n) => `共检索到 ${n} 条记录`,
+      prevPage: '上一页',
+      nextPage: '下一页',
+      pageInfo: (page, totalPages) => `第 ${page} / ${totalPages} 页`,
+      loadMore: (remaining) => `加载更多（剩余 ${remaining} 所）`,
     },
     university: {
       founded: '创校',
@@ -262,7 +290,11 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       admissionRate: '录取率',
       intlShare: '留学生占比',
       tuition: '参考学费/年',
+      theRank: 'THE 泰晤士世界排名',
+      usNewsRank: 'U.S. News 世界排名',
+      csRank: 'CSRankings',
       qsRank: 'QS 世界排名',
+      unranked: '未上榜',
       majorsCount: '收录专攻',
       professorsCount: '收录研究室',
       nationalityDistribution: '大学院生国籍构成',
@@ -282,6 +314,8 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
         `以下展示本站深度结构化的 ${im} 个代表性专攻（全校共约 ${tm} 个专攻）与 ${il} 个详录研究团队（全校大学院教员约 ${tf.toLocaleString()} 名）。检索全校所有研究室请使用右侧官方目录入口。`,
       majorsCoverageBadge: (i, t) => `精录 ${i} / 全校约 ${t} 专攻`,
       labsCoverageBadge: (i, f) => `精录 ${i} 团队 / 全校约 ${f.toLocaleString()} 教员`,
+      noCuratedLabsNote: (facultyCount) =>
+        `该校预计拥有约 ${facultyCount.toLocaleString()} 位大学院相关教研人员，暂未收录站内研究室小组样例。您可直接通过下方官方 researchmap 教员名录或学校官网检索全部导师与研究室。`,
     },
     major: {
       graduateSchool: '所属研究科',
@@ -356,13 +390,14 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       emptyDesc: '尝试放宽报录比限制、切换梯队/学科领域或清空关键词。',
     },
     footer: {
-      note: 'Gakuin Atlas · 学院图鉴 — 日本大学院招生与研究室结构化情报平台',
-      scope: '当前覆盖 61 所高校：旧帝大 / 一工神・上位国公立 / 早庆上理 / 关关同立 / MARCH / 5S・地方国立 / 成成明学・四工大 / 日东驹专・产近甲龙',
+      note: 'Gakuin Atlas · 学院图鉴 — 全日本 670 所大学院招生与研究室结构化情报平台',
+      scope: '当前完整收录日本文部科学省（MEXT）令和7年度全部 670 所设大学院高校：国立 85 所 / 公立 90 所 / 私立及专门职 495 所',
       sourcesHeading: '权威公开数据来源与官方检索入口',
-      disclaimer: '注：报录比、人数及国籍统计综合整理自各大学官方统计年鉴、文部科学省（MEXT）及 JASSO 公开数据；具体报考日程与募集定员请以各研究科官网最新《募集要项》为准。',
+      disclaimer: '注：全国院校清单与研究科/专攻定员依据文部科学省（MEXT）令和7年度全国大学一览、各大学官方统计年鉴及 JASSO 公开数据整理；具体报考日程与募集定员请以各研究科官网最新《募集要项》为准。',
     },
     sources: {
       officialSite: '大学官网',
+      officialLogo: '官方校徽',
       admissionsPortal: '大学院入试',
       officialStats: '公式统计来源',
       departmentSite: '研究科官网',
@@ -375,10 +410,10 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       labSourceDisclaimer: '研究方向与团队架构参考公开研究科页面、researchmap 及 KAKEN 课题记录整理；成员样本明细用于展示团队构成特征，套磁前请通过官网核实最新在籍与招生情况。',
     },
     map: {
-      eyebrow: '全日本高校与大学院地理分布图 · 实时交互定位',
-      title: '从全日本地图俯瞰 61 所大学与大学院坐标亮点',
+      eyebrow: '全日本 670 所高校与大学院地理分布图 · 实时交互定位',
+      title: '从全日本地图俯瞰全部 670 所有大学院大学坐标亮点',
       subtitle:
-        '每个高亮脉冲坐标点均对应一所日本高校主校区与下属大学院研究科集群。可切换“大学亮点 / 大学院亮点”视图，按城市圈一键缩放查看东京、京阪神、北海道至九州的院校与研究室分布。',
+        '完整标绘北海道至冲绳 47 个都道府县全部 670 所设大学院高校主校区与研究科集群。支持按梯队、国立/公立/私立性质与地域一键筛选，自由切换“大学亮点 / 大学院亮点”视图。',
       modeLabel: '地图亮点模式',
       modeAll: '大学 + 大学院',
       modeUniversity: '大学坐标亮点',
@@ -435,6 +470,9 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       regional_national: '5S・地方国立',
       seiseimeigaku: '成成明学・四工大',
       nittokomasen: '日东驹专・产近甲龙',
+      national_other: '其他国立・大学院大',
+      public_uni: '公立大学',
+      private_uni: '其他私立・专门职',
     },
     ownership: {
       national: '国立',
@@ -455,25 +493,32 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       toDark: 'ダークモードに切替',
       toLight: 'ライトモードに切替',
     },
+    furigana: {
+      label: 'ふりがな',
+      shortLabel: 'かな',
+      turnOn: 'ふりがな表示をオンにする',
+      turnOff: 'ふりがな表示をオフにする',
+    },
     hero: {
-      eyebrow: '日本の主要大学院入試データアーカイブ・旧帝大〜日東駒専／産近甲龍',
-      title: '日本主要大学院の倍率・専攻・指導教員チームを立体的に検索',
+      eyebrow: '日本全国大学院アーカイブ・文部科学省 令和7年度 全670大学院設置大学網羅',
+      title: '日本全国 670 大学の大学院・倍率・専攻・指導教員を立体的に検索',
       subtitle:
-        '旧帝大・一工神／上位国公立・早慶上理・関関同立・MARCH・5S／地方国立・成成明学／四工大・日東駒専／産近甲龍の計61大学を網羅。研究科ごとの倍率・国籍構成から指導教授の研究班と在籍メンバー詳細まで横断検索できます。',
-      ctaExplore: '主要61大学を検索',
+        '文部科学省「令和7年度全国大学一覧」に基づき、大学院を設置する全国の国立85校・公立90校・私立495校（計670校）を完全収録。旧帝大・早慶・MARCHから先端大学院大学・地方国公立・専門職大学院まで横断検索できます。',
+      ctaExplore: '全国 670 大学を検索',
       ctaMap: '日本全国マップで見る',
       ctaLabs: '指導教員・研究室を見る',
-      metricUniversities: '収録大学数',
-      metricGradStudents: '大学院在籍学生数',
-      metricAvgRatio: '全大学平均入試倍率',
+      metricUniversities: '収録大学院設置大学数',
+      metricGradStudents: '大学院在籍学生総数',
+      metricAvgRatio: '全国平均参考倍率',
       metricLabsMembers: '収録研究室 / メンバー数',
     },
     filters: {
-      searchUniversitiesPlaceholder: '大学名・都市・地域で検索（例：早稲田、明治、関西、東京科学）...',
-      searchMajorsPlaceholder: '研究科・専攻・大学名で検索（例：コンピュータ、建築、経済）...',
+      searchUniversitiesPlaceholder: '大学名・都市・地域で検索（例：東京大学、奈良先端、筑波、早稲田、沖縄）...',
+      searchMajorsPlaceholder: '研究科・専攻・大学名で検索（例：コンピュータ、建築、経済、医学）...',
       searchProfessorsPlaceholder: '教員名・研究キーワード・研究班・メンバー出身地で検索...',
       allRegions: '全地域',
-      allUniversities: '全収録大学',
+      allOwnership: '全設置区分',
+      allUniversities: '全 670 大学',
       allFields: '全研究分野',
       allNationalities: '全国籍',
       englishOnly: '英語指導・英語コース対応',
@@ -487,6 +532,10 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       sortIntlDesc: '留学生比率が高い順',
       resetFilters: '条件をリセット',
       resultsCount: (n) => `${n} 件のデータが該当`,
+      prevPage: '前のページ',
+      nextPage: '次のページ',
+      pageInfo: (page, totalPages) => `${page} / ${totalPages} ページ`,
+      loadMore: (remaining) => `さらに表示（残り ${remaining} 校）`,
     },
     university: {
       founded: '創立',
@@ -499,7 +548,11 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       admissionRate: '合格率',
       intlShare: '留学生比率',
       tuition: '年間授業料目安',
+      theRank: 'THE世界順位',
+      usNewsRank: 'U.S. News世界順位',
+      csRank: 'CSRankings',
       qsRank: 'QS世界順位',
+      unranked: 'ランク外',
       majorsCount: '収録専攻',
       professorsCount: '収録研究室',
       nationalityDistribution: '大学院生 国籍構成',
@@ -519,6 +572,8 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
         `本ページでは主要 ${im} 専攻（全学約 ${tm} 専攻）およびメンバー詳細付き ${il} 研究室（大学院担当教員約 ${tf.toLocaleString()} 名）を厳選収録しています。全研究室の網羅検索は公式一覧をご利用ください。`,
       majorsCoverageBadge: (i, t) => `厳選収録 ${i} / 全学約 ${t} 専攻`,
       labsCoverageBadge: (i, f) => `厳選収録 ${i} 研究室 / 全学教員約 ${f.toLocaleString()} 名`,
+      noCuratedLabsNote: (facultyCount) =>
+        `同大学には約 ${facultyCount.toLocaleString()} 名規模の大学院担当教員が在籍しています（詳細研究室サンプルは順次収録中）。下の公式 researchmap 教員一覧または大学公式HPより全指導教員を検索できます。`,
     },
     major: {
       graduateSchool: '研究科',
@@ -593,13 +648,14 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       emptyDesc: '検索語を変更するか、フィルターをリセットしてお試しください。',
     },
     footer: {
-      note: 'Gakuin Atlas · 大学院アトラス — 日本主要大学院入試・研究室データベース',
-      scope: '対象61校：旧帝大 / 一工神・上位国公立 / 早慶上理 / 関関同立 / MARCH / 5S・地方国立 / 成成明学・四工大 / 日東駒専・産近甲龍',
+      note: 'Gakuin Atlas · 大学院アトラス — 日本全国670大学院入試・研究室データベース',
+      scope: '文部科学省 令和7年度全国大学一覧に基づき全670校を網羅：国立85校 / 公立90校 / 私立・専門職495校',
       sourcesHeading: '公的データ出典・公式リンク一覧',
-      disclaimer: '※倍率・在籍者数・国籍構成は各大学公表統計・文部科学省学校基本調査・JASSO留学生調査を基に整理しています。最新の出願要件は必ず各研究科公式募集要項をご確認ください。',
+      disclaimer: '※大学・研究科一覧は文部科学省「令和7年度全国大学一覧」、各大学公表統計・JASSO調査を基に整理しています。最新の出願要件は必ず各研究科公式募集要項をご確認ください。',
     },
     sources: {
       officialSite: '大学公式HP',
+      officialLogo: '公式ロゴ',
       admissionsPortal: '大学院入試情報',
       officialStats: '公式統計データ',
       departmentSite: '研究科HP',
@@ -612,10 +668,10 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       labSourceDisclaimer: '研究テーマ・研究班構成は各研究科公開情報・researchmap・KAKENデータベースを参照して整理しています。最新の受入可否は必ず公式ページよりご確認ください。',
     },
     map: {
-      eyebrow: '全国大学・大学院ジオロケーションマップ',
-      title: '日本全国マップから 61 大学・大学院の拠点スポットを探索',
+      eyebrow: '日本全国 670 大学・大学院ジオロケーションマップ',
+      title: '日本全国マップから全 670 大学院設置大学の拠点を探索',
       subtitle:
-        '北海道から九州まで各大学の主要キャンパスと大学院研究科の拠点を光点マーカーで可視化。「大学スポット／大学院スポット」表示切替や首都圏・京阪神ズームで立体的にお探しいただけます。',
+        '北海道から沖縄まで全国47都道府県・全670校のメインキャンパスと大学院研究科を光点マーカーで可視化。大学群・設置区分（国立／公立／私立）・地域で自在に絞り込めます。',
       modeLabel: 'マーカー表示モード',
       modeAll: '大学 + 大学院',
       modeUniversity: '大学スポット',
@@ -672,6 +728,9 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       regional_national: '5S・地方国立',
       seiseimeigaku: '成成明学・四工大',
       nittokomasen: '日東駒専・産近甲龍',
+      national_other: 'その他国立・大学院大',
+      public_uni: '公立大学',
+      private_uni: 'その他私立・専門職',
     },
     ownership: {
       national: '国立',
@@ -692,25 +751,32 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       toDark: 'Switch to dark mode',
       toLight: 'Switch to light mode',
     },
+    furigana: {
+      label: 'Furigana',
+      shortLabel: 'Kana',
+      turnOn: 'Turn on Japanese furigana',
+      turnOff: 'Turn off Japanese furigana',
+    },
     hero: {
-      eyebrow: 'Japan Graduate Admissions Archive · Imperial Universities to Nittokomasen',
-      title: 'Explore 61 Japanese Graduate Schools, Admission Ratios & Lab Teams',
+      eyebrow: 'All-Japan Graduate Admissions Archive · Complete 670 MEXT Graduate Universities',
+      title: 'Explore All 670 Japanese Graduate Schools, Ratios & Research Teams',
       subtitle:
-        'Structured graduate admissions intelligence spanning Former Imperial Universities, Top National/Public, Sokeijori, Kankandoritsu, MARCH, 5S Regional Nationals, Seiseimeigaku/4-Tech, and Nittokomasen/Sankinkoryu.',
-      ctaExplore: 'Search 61 Universities',
+        'Complete nationwide coverage of all 670 MEXT-accredited Japanese universities with active graduate schools—85 National, 90 Public, and 495 Private & Professional institutions—spanning Hokkaido to Okinawa.',
+      ctaExplore: 'Search All 670 Universities',
       ctaMap: 'Explore Japan Map',
       ctaLabs: 'Inspect Professors & Labs',
-      metricUniversities: 'Indexed Universities',
+      metricUniversities: 'Graduate Universities',
       metricGradStudents: 'Total Grad Enrollment',
-      metricAvgRatio: 'Mean Acceptance Ratio',
-      metricLabsMembers: 'Indexed Labs / Members',
+      metricAvgRatio: 'Mean Reference Ratio',
+      metricLabsMembers: 'Profiled Labs / Members',
     },
     filters: {
-      searchUniversitiesPlaceholder: 'Search university, city, or region (e.g. Waseda, Meiji, Kansai)...',
-      searchMajorsPlaceholder: 'Search graduate school, major, or university (e.g. CS, Architecture)...',
+      searchUniversitiesPlaceholder: 'Search any Japanese university, city, or region (e.g. UTokyo, NAIST, Tsukuba, OIST)...',
+      searchMajorsPlaceholder: 'Search graduate school, major, or university (e.g. CS, Architecture, Medicine)...',
       searchProfessorsPlaceholder: 'Search professor, topic, sub-team, member origin or nationality...',
       allRegions: 'All Regions',
-      allUniversities: 'All 61 Universities',
+      allOwnership: 'All Types',
+      allUniversities: 'All 670 Universities',
       allFields: 'All Disciplines',
       allNationalities: 'All Nationalities',
       englishOnly: 'English Track / Supervision',
@@ -724,6 +790,10 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       sortIntlDesc: 'Highest Intl. Share',
       resetFilters: 'Reset Filters',
       resultsCount: (n) => `${n} results found`,
+      prevPage: 'Previous',
+      nextPage: 'Next',
+      pageInfo: (page, totalPages) => `Page ${page} / ${totalPages}`,
+      loadMore: (remaining) => `Load more (${remaining} remaining)`,
     },
     university: {
       founded: 'Est.',
@@ -736,7 +806,11 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       admissionRate: 'Admit Rate',
       intlShare: 'Intl. Share',
       tuition: 'Annual Tuition',
+      theRank: 'THE World Rank',
+      usNewsRank: 'U.S. News Global',
+      csRank: 'CSRankings',
       qsRank: 'QS World Rank',
+      unranked: 'Unranked',
       majorsCount: 'Indexed Majors',
       professorsCount: 'Indexed Labs',
       nationalityDistribution: 'Graduate Student Nationality Breakdown',
@@ -756,6 +830,8 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
         `Showing ${im} profiled representative majors (out of ~${tm} university-wide) and ${il} deep lab rosters (out of ~${tf.toLocaleString()} graduate faculty). Use the official directory link to browse all faculty.`,
       majorsCoverageBadge: (i, t) => `${i} profiled / ~${t} total`,
       labsCoverageBadge: (i, f) => `${i} labs profiled / ~${f.toLocaleString()} faculty`,
+      noCuratedLabsNote: (facultyCount) =>
+        `This institution has an estimated ~${facultyCount.toLocaleString()} graduate-affiliated researchers. Use the official researchmap faculty directory or admissions portal below to browse all advisors and labs directly.`,
     },
     major: {
       graduateSchool: 'Graduate School',
@@ -830,13 +906,14 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       emptyDesc: 'Try widening your filters or clearing the search term.',
     },
     footer: {
-      note: 'Gakuin Atlas · Japanese Graduate Admissions, Campus Map & Lab Intelligence (61 Universities)',
-      scope: 'Coverage: Former Imperial / Top National & Public / Sokeijori / Kankandoritsu / MARCH / 5S Regional National / Seiseimeigaku & 4-Tech / Nittokomasen & Sankinkoryu',
+      note: 'Gakuin Atlas · All-Japan Graduate Admissions, Campus Map & Lab Intelligence (670 Universities)',
+      scope: 'Complete MEXT FY2025 Coverage: 85 National / 90 Public / 495 Private & Professional Graduate Universities across all 47 prefectures',
       sourcesHeading: 'Official Data Sources & Institutional Portals',
-      disclaimer: 'Note: Enrollment, ratio, and nationality figures are compiled from official university fact books, MEXT Basic School Surveys, and JASSO international student reports. Always verify final deadlines against each graduate school’s official Admission Guidelines.',
+      disclaimer: 'Note: Nationwide university listings and graduate school quotas are sourced from the MEXT FY2025 National University Directory, official university fact books, and JASSO reports. Always verify final deadlines against each graduate school’s official Admission Guidelines.',
     },
     sources: {
       officialSite: 'Official Site',
+      officialLogo: 'Official Logo',
       admissionsPortal: 'Grad Admissions',
       officialStats: 'Fact Book / Stats',
       departmentSite: 'School Website',
@@ -849,10 +926,10 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       labSourceDisclaimer: 'Research themes and team structures reference public graduate school directories, researchmap, and KAKEN grant records. Member rosters reflect representative lab demographics; confirm current openings via official links before contacting faculty.',
     },
     map: {
-      eyebrow: 'Interactive Japan Campus & Graduate School Atlas',
-      title: 'Explore 61 Universities & Graduate Schools Across Japan',
+      eyebrow: 'Interactive All-Japan Campus & Graduate School Atlas',
+      title: 'Explore All 670 Graduate Universities Across Japan',
       subtitle:
-        'Every luminous beacon pinpoints a Japanese university campus and its graduate schools. Toggle between University and Graduate School layers, fly directly into Tokyo, Kansai, or Hokkaido, and inspect labs right from the map.',
+        'Every luminous beacon pinpoints one of Japan’s 670 MEXT-accredited universities with graduate schools across all 47 prefectures. Filter by tier, ownership (National / Public / Private), or region, and toggle between University and Graduate School layers.',
       modeLabel: 'Beacon Layer',
       modeAll: 'Univ. + Grad School',
       modeUniversity: 'University Beacons',
@@ -909,6 +986,9 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       regional_national: '5S / Regional National',
       seiseimeigaku: 'Seiseimeigaku & 4-Tech',
       nittokomasen: 'Nittokomasen / Sankinkoryu',
+      national_other: 'Other National & Grad Univ.',
+      public_uni: 'Public Universities',
+      private_uni: 'Other Private & Prof.',
     },
     ownership: {
       national: 'National',

@@ -7,6 +7,7 @@ import type {
   MemberRole,
   NationalityCode,
   NationalityStat,
+  OwnershipType,
   Professor,
   University,
   UniversityTier,
@@ -21,6 +22,9 @@ export const TIER_ORDER: Record<UniversityTier, number> = {
   regional_national: 6,
   seiseimeigaku: 7,
   nittokomasen: 8,
+  national_other: 9,
+  public_uni: 10,
+  private_uni: 11,
 };
 
 export function tText(text: LocalizedText, locale: Locale): string {
@@ -43,10 +47,84 @@ export function getCompetitionLevel(ratio: number): 'high' | 'medium' | 'moderat
   return 'moderate';
 }
 
+const labStatsCache = new WeakMap<Professor, LabAggregateStats>();
+const uniHaystackCache = new WeakMap<University, string>();
+const majorHaystackCache = new WeakMap<Major, string>();
+const profHaystackCache = new WeakMap<Professor, string>();
+const profNationalitiesCache = new WeakMap<Professor, Set<NationalityCode>>();
+
+function getUniHaystack(u: University): string {
+  let cached = uniHaystackCache.get(u);
+  if (cached !== undefined) return cached;
+  cached = `${u.name.zh} ${u.name.ja} ${u.name.en} ${u.city.zh} ${u.city.ja} ${u.city.en} ${u.region.zh} ${u.region.ja} ${u.region.en} ${u.tagline.zh} ${u.tagline.ja} ${u.tagline.en} ${u.shortCode} ${u.tier}`.toLowerCase();
+  uniHaystackCache.set(u, cached);
+  return cached;
+}
+
+function getMajorHaystack(m: Major): string {
+  let cached = majorHaystackCache.get(m);
+  if (cached !== undefined) return cached;
+  cached = `${m.name.zh} ${m.name.ja} ${m.name.en} ${m.graduateSchool.zh} ${m.graduateSchool.ja} ${m.graduateSchool.en} ${m.universityName.zh} ${m.universityName.ja} ${m.universityName.en}`.toLowerCase();
+  majorHaystackCache.set(m, cached);
+  return cached;
+}
+
+function getProfHaystack(p: Professor): string {
+  let cached = profHaystackCache.get(p);
+  if (cached !== undefined) return cached;
+  const parts: string[] = [
+    p.name.zh,
+    p.name.ja,
+    p.name.en,
+    p.labName.zh,
+    p.labName.ja,
+    p.labName.en,
+    p.researchFocus.zh,
+    p.researchFocus.ja,
+    p.researchFocus.en,
+    p.researchSummary.zh,
+    p.researchSummary.en,
+    p.universityName.zh,
+    p.universityName.ja,
+    p.universityName.en,
+    p.majorName.zh,
+    p.majorName.ja,
+    p.majorName.en,
+  ];
+  for (let i = 0; i < p.keywords.length; i++) {
+    const k = p.keywords[i];
+    parts.push(k.zh, k.ja, k.en);
+  }
+  for (let i = 0; i < p.subTeams.length; i++) {
+    const t = p.subTeams[i];
+    parts.push(t.name.zh, t.name.ja, t.name.en, t.focus.zh, t.focus.en);
+    for (let j = 0; j < t.members.length; j++) {
+      const m = t.members[j];
+      parts.push(m.name, m.birthplace.zh, m.birthplace.ja, m.birthplace.en, m.nationality.zh);
+    }
+  }
+  cached = parts.join(' ').toLowerCase();
+  profHaystackCache.set(p, cached);
+  return cached;
+}
+
+function getProfNationalities(p: Professor): Set<NationalityCode> {
+  let set = profNationalitiesCache.get(p);
+  if (set) return set;
+  set = new Set<NationalityCode>();
+  for (let i = 0; i < p.subTeams.length; i++) {
+    const members = p.subTeams[i].members;
+    for (let j = 0; j < members.length; j++) {
+      set.add(members[j].nationalityCode);
+    }
+  }
+  profNationalitiesCache.set(p, set);
+  return set;
+}
+
 export function aggregateLabStats(professor: Professor): LabAggregateStats {
-  const allMembers = professor.subTeams.flatMap((team) => team.members);
-  const totalMembers = allMembers.length;
-  const teamCount = professor.subTeams.length;
+  const cached = labStatsCache.get(professor);
+  if (cached) return cached;
 
   const roleCounts: Record<MemberRole, number> = {
     associate_prof: 0,
@@ -62,22 +140,29 @@ export function aggregateLabStats(professor: Professor): LabAggregateStats {
 
   const natMap = new Map<NationalityCode, { name: LocalizedText; count: number }>();
   const yearMap = new Map<number, number>();
+  let totalMembers = 0;
   let birthYearSum = 0;
   let internationalCount = 0;
+  const teamCount = professor.subTeams.length;
 
-  for (const m of allMembers) {
-    roleCounts[m.role] = (roleCounts[m.role] || 0) + 1;
-    if (m.nationalityCode !== 'JP') {
-      internationalCount += 1;
+  for (let i = 0; i < teamCount; i++) {
+    const members = professor.subTeams[i].members;
+    for (let j = 0; j < members.length; j++) {
+      const m = members[j];
+      totalMembers += 1;
+      roleCounts[m.role] = (roleCounts[m.role] || 0) + 1;
+      if (m.nationalityCode !== 'JP') {
+        internationalCount += 1;
+      }
+      const existingNat = natMap.get(m.nationalityCode);
+      if (existingNat) {
+        existingNat.count += 1;
+      } else {
+        natMap.set(m.nationalityCode, { name: m.nationality, count: 1 });
+      }
+      yearMap.set(m.birthYear, (yearMap.get(m.birthYear) || 0) + 1);
+      birthYearSum += m.birthYear;
     }
-    const existingNat = natMap.get(m.nationalityCode);
-    if (existingNat) {
-      existingNat.count += 1;
-    } else {
-      natMap.set(m.nationalityCode, { name: m.nationality, count: 1 });
-    }
-    yearMap.set(m.birthYear, (yearMap.get(m.birthYear) || 0) + 1);
-    birthYearSum += m.birthYear;
   }
 
   const nationalityBreakdown: NationalityStat[] = Array.from(natMap.entries())
@@ -97,7 +182,7 @@ export function aggregateLabStats(professor: Professor): LabAggregateStats {
   const internationalPct =
     totalMembers > 0 ? Math.round((internationalCount / totalMembers) * 1000) / 10 : 0;
 
-  return {
+  const result: LabAggregateStats = {
     totalMembers,
     teamCount,
     internationalCount,
@@ -107,11 +192,14 @@ export function aggregateLabStats(professor: Professor): LabAggregateStats {
     averageBirthYear,
     roleCounts,
   };
+  labStatsCache.set(professor, result);
+  return result;
 }
 
 export interface UniversityFilterParams {
   search?: string;
   tier?: UniversityTier | 'all';
+  ownership?: OwnershipType | 'all';
   region?: string;
   maxRatio?: number | null;
   minIntlPct?: number | null;
@@ -123,69 +211,44 @@ export function filterAndSortUniversities(
   params: UniversityFilterParams
 ): University[] {
   const q = (params.search || '').trim().toLowerCase();
+  const regionLower =
+    params.region && params.region !== 'all' ? params.region.toLowerCase() : null;
+  const hasTier = Boolean(params.tier && params.tier !== 'all');
+  const hasOwnership = Boolean(params.ownership && params.ownership !== 'all');
+  const hasMaxRatio = typeof params.maxRatio === 'number' && !Number.isNaN(params.maxRatio);
+  const hasMinIntl = typeof params.minIntlPct === 'number' && !Number.isNaN(params.minIntlPct);
 
-  const filtered = universities.filter((u) => {
-    if (params.tier && params.tier !== 'all') {
-      if (u.tier !== params.tier) return false;
-    }
+  const filtered: University[] = [];
+  for (let i = 0; i < universities.length; i++) {
+    const u = universities[i];
+    if (hasTier && u.tier !== params.tier) continue;
+    if (hasOwnership && u.ownership !== params.ownership) continue;
+    if (regionLower && u.region.en.toLowerCase() !== regionLower) continue;
+    if (hasMaxRatio && u.acceptanceRatio > (params.maxRatio as number)) continue;
+    if (hasMinIntl && u.internationalRatioPct < (params.minIntlPct as number)) continue;
+    if (q && !getUniHaystack(u).includes(q)) continue;
+    filtered.push(u);
+  }
 
-    if (q) {
-      const haystack = [
-        u.name.zh,
-        u.name.ja,
-        u.name.en,
-        u.city.zh,
-        u.city.ja,
-        u.city.en,
-        u.region.zh,
-        u.region.ja,
-        u.region.en,
-        u.tagline.zh,
-        u.tagline.ja,
-        u.tagline.en,
-        u.shortCode,
-        u.tier,
-      ]
-        .join(' ')
-        .toLowerCase();
-      if (!haystack.includes(q)) return false;
-    }
-
-    if (params.region && params.region !== 'all') {
-      if (u.region.en.toLowerCase() !== params.region.toLowerCase()) return false;
-    }
-
-    if (typeof params.maxRatio === 'number' && !Number.isNaN(params.maxRatio)) {
-      if (u.acceptanceRatio > params.maxRatio) return false;
-    }
-
-    if (typeof params.minIntlPct === 'number' && !Number.isNaN(params.minIntlPct)) {
-      if (u.internationalRatioPct < params.minIntlPct) return false;
-    }
-
-    return true;
-  });
-
-  const sorted = [...filtered];
   switch (params.sortBy) {
     case 'ratio_asc':
-      sorted.sort((a, b) => a.acceptanceRatio - b.acceptanceRatio);
+      filtered.sort((a, b) => a.acceptanceRatio - b.acceptanceRatio);
       break;
     case 'ratio_desc':
-      sorted.sort((a, b) => b.acceptanceRatio - a.acceptanceRatio);
+      filtered.sort((a, b) => b.acceptanceRatio - a.acceptanceRatio);
       break;
     case 'students_desc':
-      sorted.sort((a, b) => b.totalGradStudents - a.totalGradStudents);
+      filtered.sort((a, b) => b.totalGradStudents - a.totalGradStudents);
       break;
     case 'intl_desc':
-      sorted.sort((a, b) => b.internationalRatioPct - a.internationalRatioPct);
+      filtered.sort((a, b) => b.internationalRatioPct - a.internationalRatioPct);
       break;
     case 'founded':
-      sorted.sort((a, b) => a.foundedYear - b.foundedYear);
+      filtered.sort((a, b) => a.foundedYear - b.foundedYear);
       break;
     case 'tier':
     default:
-      sorted.sort((a, b) => {
+      filtered.sort((a, b) => {
         const td = (TIER_ORDER[a.tier] ?? 99) - (TIER_ORDER[b.tier] ?? 99);
         if (td !== 0) return td;
         return a.qsRank - b.qsRank || a.foundedYear - b.foundedYear;
@@ -193,7 +256,7 @@ export function filterAndSortUniversities(
       break;
   }
 
-  return sorted;
+  return filtered;
 }
 
 export interface MajorFilterParams {
@@ -206,52 +269,35 @@ export interface MajorFilterParams {
 
 export function filterAndSortMajors(majors: Major[], params: MajorFilterParams): Major[] {
   const q = (params.search || '').trim().toLowerCase();
-  const filtered = majors.filter((m) => {
-    if (params.universitySlug && params.universitySlug !== 'all' && m.universitySlug !== params.universitySlug) {
-      return false;
-    }
-    if (params.fieldCategory && params.fieldCategory !== 'all' && m.fieldCategory !== params.fieldCategory) {
-      return false;
-    }
-    if (params.englishOnly && !m.englishProgram) {
-      return false;
-    }
-    if (q) {
-      const haystack = [
-        m.name.zh,
-        m.name.ja,
-        m.name.en,
-        m.graduateSchool.zh,
-        m.graduateSchool.ja,
-        m.graduateSchool.en,
-        m.universityName.zh,
-        m.universityName.ja,
-        m.universityName.en,
-      ]
-        .join(' ')
-        .toLowerCase();
-      if (!haystack.includes(q)) return false;
-    }
-    return true;
-  });
+  const hasUni = Boolean(params.universitySlug && params.universitySlug !== 'all');
+  const hasField = Boolean(params.fieldCategory && params.fieldCategory !== 'all');
 
-  const sorted = [...filtered];
+  const filtered: Major[] = [];
+  for (let i = 0; i < majors.length; i++) {
+    const m = majors[i];
+    if (hasUni && m.universitySlug !== params.universitySlug) continue;
+    if (hasField && m.fieldCategory !== params.fieldCategory) continue;
+    if (params.englishOnly && !m.englishProgram) continue;
+    if (q && !getMajorHaystack(m).includes(q)) continue;
+    filtered.push(m);
+  }
+
   switch (params.sortBy) {
     case 'ratio_asc':
-      sorted.sort((a, b) => a.acceptanceRatio - b.acceptanceRatio);
+      filtered.sort((a, b) => a.acceptanceRatio - b.acceptanceRatio);
       break;
     case 'headcount_desc':
-      sorted.sort((a, b) => b.headcount - a.headcount);
+      filtered.sort((a, b) => b.headcount - a.headcount);
       break;
     case 'intl_desc':
-      sorted.sort((a, b) => b.internationalPct - a.internationalPct);
+      filtered.sort((a, b) => b.internationalPct - a.internationalPct);
       break;
     case 'ratio_desc':
     default:
-      sorted.sort((a, b) => b.acceptanceRatio - a.acceptanceRatio);
+      filtered.sort((a, b) => b.acceptanceRatio - a.acceptanceRatio);
       break;
   }
-  return sorted;
+  return filtered;
 }
 
 export interface ProfessorFilterParams {
@@ -265,61 +311,21 @@ export interface ProfessorFilterParams {
 
 export function filterProfessors(professors: Professor[], params: ProfessorFilterParams): Professor[] {
   const q = (params.search || '').trim().toLowerCase();
-  return professors.filter((p) => {
-    if (params.universitySlug && params.universitySlug !== 'all' && p.universitySlug !== params.universitySlug) {
-      return false;
-    }
-    if (params.fieldCategory && params.fieldCategory !== 'all' && p.fieldCategory !== params.fieldCategory) {
-      return false;
-    }
-    if (params.englishOnly && !p.englishSupervision) {
-      return false;
-    }
-    if (params.acceptingOnly && !p.acceptingMaster && !p.acceptingPhd) {
-      return false;
-    }
-    if (params.nationalityCode && params.nationalityCode !== 'all') {
-      const hasNat = p.subTeams.some((team) =>
-        team.members.some((m) => m.nationalityCode === params.nationalityCode)
-      );
-      if (!hasNat) return false;
-    }
-    if (q) {
-      const memberText = p.subTeams
-        .flatMap((t) => [
-          t.name.zh,
-          t.name.ja,
-          t.name.en,
-          t.focus.zh,
-          t.focus.en,
-          ...t.members.flatMap((m) => [m.name, m.birthplace.zh, m.birthplace.ja, m.birthplace.en, m.nationality.zh]),
-        ])
-        .join(' ');
-      const haystack = [
-        p.name.zh,
-        p.name.ja,
-        p.name.en,
-        p.labName.zh,
-        p.labName.ja,
-        p.labName.en,
-        p.researchFocus.zh,
-        p.researchFocus.ja,
-        p.researchFocus.en,
-        p.researchSummary.zh,
-        p.researchSummary.en,
-        p.universityName.zh,
-        p.universityName.ja,
-        p.universityName.en,
-        p.majorName.zh,
-        p.majorName.ja,
-        p.majorName.en,
-        ...p.keywords.flatMap((k) => [k.zh, k.ja, k.en]),
-        memberText,
-      ]
-        .join(' ')
-        .toLowerCase();
-      if (!haystack.includes(q)) return false;
-    }
-    return true;
-  });
+  const hasUni = Boolean(params.universitySlug && params.universitySlug !== 'all');
+  const hasField = Boolean(params.fieldCategory && params.fieldCategory !== 'all');
+  const hasNat = Boolean(params.nationalityCode && params.nationalityCode !== 'all');
+
+  const filtered: Professor[] = [];
+  for (let i = 0; i < professors.length; i++) {
+    const p = professors[i];
+    if (hasUni && p.universitySlug !== params.universitySlug) continue;
+    if (hasField && p.fieldCategory !== params.fieldCategory) continue;
+    if (params.englishOnly && !p.englishSupervision) continue;
+    if (params.acceptingOnly && !p.acceptingMaster && !p.acceptingPhd) continue;
+    if (hasNat && !getProfNationalities(p).has(params.nationalityCode as NationalityCode)) continue;
+    if (q && !getProfHaystack(p).includes(q)) continue;
+    filtered.push(p);
+  }
+  return filtered;
 }
+

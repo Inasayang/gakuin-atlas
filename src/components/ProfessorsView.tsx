@@ -1,6 +1,6 @@
-import { ArrowRight, Check, ExternalLink, Plus, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronLeft, ChevronRight, ExternalLink, Plus, RotateCcw, Search, X } from 'lucide-react';
 import { motion } from 'motion/react';
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { UIStrings } from '../i18n/translations';
 import { aggregateLabStats, tText } from '../shared/analytics';
 import type {
@@ -10,10 +10,10 @@ import type {
   Professor,
   University,
 } from '../shared/types';
+import { Ruby } from './FuriganaContext';
 import {
   EDITORIAL_EASE,
   InteractiveCard,
-  staggerContainerVariants,
 } from './MotionPrimitives';
 import { NationalityBar } from './NationalityBar';
 
@@ -75,11 +75,39 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
   locale,
   t,
 }) => {
-  const totalTeams = professors.reduce((sum, p) => sum + p.subTeams.length, 0);
-  const totalMembers = professors.reduce(
-    (sum, p) => sum + p.subTeams.reduce((s, tm) => s + tm.members.length, 0),
-    0
+  const uniUrlBySlug = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const u of universities) {
+      map.set(u.slug, u.officialUrl);
+    }
+    return map;
+  }, [universities]);
+  const PAGE_SIZE = 18;
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, universitySlug, field, nationality, englishOnly, professors.length]);
+
+  const totalPages = Math.max(1, Math.ceil(professors.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedProfessors = useMemo(
+    () => professors.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [professors, safePage]
   );
+
+  const { totalTeams, totalMembers } = useMemo(() => {
+    let teams = 0;
+    let members = 0;
+    for (let i = 0; i < professors.length; i++) {
+      const st = professors[i].subTeams;
+      teams += st.length;
+      for (let j = 0; j < st.length; j++) {
+        members += st[j].members.length;
+      }
+    }
+    return { totalTeams: teams, totalMembers: members };
+  }, [professors]);
 
   return (
     <div className="space-y-8">
@@ -88,42 +116,50 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
         <div className="flex flex-col justify-between space-y-4 lg:col-span-8">
           <div>
             <p className="text-xs font-medium text-[#57534E] dark:text-[#A1A1AA]">
-              {locale === 'zh'
-                ? '旧帝大导师 · 下属研究小组 · 成员国籍与出生背景档案'
-                : locale === 'ja'
-                  ? '旧帝大指導教員・研究班構成・在籍メンバー国籍・生年アーカイブ'
-                  : 'Imperial Faculty · Sub-Team Architecture · Member Nationality & Origin'}
+              <Ruby
+                text={
+                  locale === 'zh'
+                    ? '旧帝大导师 · 下属研究小组 · 成员国籍与出生背景档案'
+                    : locale === 'ja'
+                      ? '旧帝大指導教員・研究班構成・在籍メンバー国籍・生年アーカイブ'
+                      : 'Imperial Faculty · Sub-Team Architecture · Member Nationality & Origin'
+                }
+              />
             </p>
             <h1
               className="mt-2 text-2xl font-semibold text-[#18181B] sm:text-3xl dark:text-[#F4F4F5]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              {t.nav.professors}
+              <Ruby text={t.nav.professors} />
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#57534E] dark:text-[#A1A1AA]">
-              {locale === 'zh'
-                ? '直接检索教授的核心研究方向、名下划分几个细分团队、团队总人数以及每位成员的国籍、出生年份、出生地与本科出身校，助你精准匹配套磁目标。'
-                : locale === 'ja'
-                  ? '各指導教授の研究テーマ、配下研究班の数、総在籍人数、メンバーの国籍・生年・出身地・出身大学まで一覧で確認できます。'
-                  : 'Inspect each professor’s research agenda, number of active sub-teams, headcount, and individual member nationalities, birth years, origins, and alma maters.'}
+              <Ruby
+                text={
+                  locale === 'zh'
+                    ? '直接检索教授的核心研究方向、名下划分几个细分团队、团队总人数以及每位成员的国籍、出生年份、出生地与本科出身校，助你精准匹配套磁目标。'
+                    : locale === 'ja'
+                      ? '各指導教授の研究テーマ、配下研究班の数、総在籍人数、メンバーの国籍・生年・出身地・出身大学まで一覧で確認できます。'
+                      : 'Inspect each professor’s research agenda, number of active sub-teams, headcount, and individual member nationalities, birth years, origins, and alma maters.'
+                }
+              />
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-6 border-t border-[#EFECE6] pt-4 text-xs dark:border-[#252830]">
             <div>
-              <span className="text-[#78716C] dark:text-[#A1A1AA]">{t.university.professorsCount}: </span>
+              <span className="text-[#78716C] dark:text-[#A1A1AA]"><Ruby text={t.university.professorsCount} />: </span>
               <span className="font-mono text-sm font-semibold tabular-nums text-[#18181B] dark:text-[#F4F4F5]">
                 {professors.length}
               </span>
             </div>
             <div>
-              <span className="text-[#78716C] dark:text-[#A1A1AA]">{t.professor.subTeamsTitle}: </span>
+              <span className="text-[#78716C] dark:text-[#A1A1AA]"><Ruby text={t.professor.subTeamsTitle} />: </span>
               <span className="font-mono text-sm font-semibold tabular-nums text-[#18181B] dark:text-[#F4F4F5]">
                 {totalTeams}
               </span>
             </div>
             <div>
-              <span className="text-[#78716C] dark:text-[#A1A1AA]">{t.professor.membersCount(totalMembers)}</span>
+              <span className="text-[#78716C] dark:text-[#A1A1AA]"><Ruby text={t.professor.membersCount(totalMembers)} /></span>
             </div>
           </div>
         </div>
@@ -234,11 +270,11 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
               onChange={(e) => onEnglishOnlyChange(e.target.checked)}
               className="h-4 w-4 rounded border-[#D4D1C9] accent-[#1B3B5A] dark:accent-[#5B9BD5]"
             />
-            <span>{t.professor.englishOk}</span>
+            <span><Ruby text={t.professor.englishOk} /></span>
           </label>
 
           <div className="flex items-center gap-3 text-xs text-[#57534E] dark:text-[#A1A1AA]">
-            <span className="font-mono tabular-nums">{t.filters.resultsCount(professors.length)}</span>
+            <span className="font-mono tabular-nums"><Ruby text={t.filters.resultsCount(professors.length)} /></span>
             {(search || universitySlug !== 'all' || field !== 'all' || nationality !== 'all' || englishOnly) && (
               <button
                 type="button"
@@ -246,7 +282,7 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
                 className="inline-flex cursor-pointer items-center gap-1 font-medium text-[#1B3B5A] hover:underline dark:text-[#5B9BD5]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>{t.filters.resetFilters}</span>
+                <span><Ruby text={t.filters.resetFilters} /></span>
               </button>
             )}
           </div>
@@ -265,18 +301,16 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
         </div>
       ) : professors.length === 0 ? (
         <div className="rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] p-12 text-center dark:border-[#2B2E36] dark:bg-[#181A1E]">
-          <p className="text-base font-medium text-[#18181B] dark:text-[#F4F4F5]">{t.states.emptyTitle}</p>
-          <p className="mt-1 text-sm text-[#57534E] dark:text-[#A1A1AA]">{t.states.emptyDesc}</p>
+          <p className="text-base font-medium text-[#18181B] dark:text-[#F4F4F5]"><Ruby text={t.states.emptyTitle} /></p>
+          <p className="mt-1 text-sm text-[#57534E] dark:text-[#A1A1AA]"><Ruby text={t.states.emptyDesc} /></p>
         </div>
       ) : (
-        <motion.div
-          variants={staggerContainerVariants}
-          initial="hidden"
-          animate="visible"
-          className="grid grid-cols-1 gap-6 lg:grid-cols-2"
-          data-testid="professors-grid"
-        >
-          {professors.map((prof) => {
+        <div className="space-y-6">
+          <div
+            className="grid grid-cols-1 gap-6 lg:grid-cols-2"
+            data-testid="professors-grid"
+          >
+          {pagedProfessors.map((prof) => {
             const stats = aggregateLabStats(prof);
             const inCompare = compareProfessorIds.includes(prof.id);
             return (
@@ -288,20 +322,32 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-xs text-[#78716C] dark:text-[#A1A1AA]">
-                        {tText(prof.universityName, locale)} · {tText(prof.graduateSchool, locale)} ·{' '}
-                        {tText(prof.majorName, locale)}
+                        {uniUrlBySlug.get(prof.universitySlug) ? (
+                          <a
+                            href={uniUrlBySlug.get(prof.universitySlug)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-[#57534E] transition-colors hover:text-[#1B3B5A] hover:underline dark:text-[#D4D4D8] dark:hover:text-[#5B9BD5]"
+                          >
+                            <Ruby text={tText(prof.universityName, locale)} />
+                          </a>
+                        ) : (
+                          <Ruby text={tText(prof.universityName, locale)} />
+                        )}{' '}
+                        · <Ruby text={tText(prof.graduateSchool, locale)} /> ·{' '}
+                        <Ruby text={tText(prof.majorName, locale)} />
                       </p>
                       <h2
                         className="mt-1 text-xl font-semibold text-[#18181B] dark:text-[#F4F4F5]"
                         style={{ fontFamily: 'var(--font-display)' }}
                       >
-                        {tText(prof.name, locale)}{' '}
+                        <Ruby text={tText(prof.name, locale)} />{' '}
                         <span className="font-sans text-xs font-normal text-[#78716C] dark:text-[#A1A1AA]">
-                          / {tText(prof.title, locale)}
+                          / <Ruby text={tText(prof.title, locale)} />
                         </span>
                       </h2>
                       <p className="mt-0.5 text-xs font-medium text-[#1B3B5A] dark:text-[#5B9BD5]">
-                        {tText(prof.labName, locale)}
+                        <Ruby text={tText(prof.labName, locale)} />
                       </p>
                     </div>
 
@@ -318,39 +364,39 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
                       }`}
                     >
                       {inCompare ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                      <span>{inCompare ? t.university.inCompare : t.university.addCompare}</span>
+                      <span><Ruby text={inCompare ? t.university.inCompare : t.university.addCompare} /></span>
                     </motion.button>
                   </div>
 
                   {/* Research Focus */}
                   <p className="mt-3 text-sm font-medium text-[#18181B] dark:text-[#E4E4E7]">
-                    {tText(prof.researchFocus, locale)}
+                    <Ruby text={tText(prof.researchFocus, locale)} />
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#57534E] dark:text-[#A1A1AA]">
-                    {prof.keywords.map((k) => tText(k, locale)).join(' · ')}
+                    <Ruby text={prof.keywords.map((k) => tText(k, locale)).join(' · ')} />
                   </p>
 
                   {/* Sub-teams & Headcount Metrics */}
                   <div className="mt-4 grid grid-cols-3 gap-3 border-y border-[#EFECE6] py-3.5 dark:border-[#252830]">
                     <div>
                       <p className="text-[11px] text-[#78716C] dark:text-[#A1A1AA]">
-                        {t.professor.subTeamsShort}
+                        <Ruby text={t.professor.subTeamsShort} />
                       </p>
                       <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#18181B] dark:text-[#F4F4F5]">
-                        {t.professor.subTeamsCount(stats.teamCount)}
+                        <Ruby text={t.professor.subTeamsCount(stats.teamCount)} />
                       </p>
                     </div>
                     <div>
                       <p className="text-[11px] text-[#78716C] dark:text-[#A1A1AA]">
-                        {t.professor.totalMembersLabel}
+                        <Ruby text={t.professor.totalMembersLabel} />
                       </p>
                       <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#18181B] dark:text-[#F4F4F5]">
-                        {t.professor.membersCount(stats.totalMembers)}
+                        <Ruby text={t.professor.membersCount(stats.totalMembers)} />
                       </p>
                     </div>
                     <div>
                       <p className="text-[11px] text-[#78716C] dark:text-[#A1A1AA]">
-                        {t.professor.avgBirthYear}
+                        <Ruby text={t.professor.avgBirthYear} />
                       </p>
                       <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#1B3B5A] dark:text-[#5B9BD5]">
                         {stats.averageBirthYear}
@@ -370,7 +416,7 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
                             0{idx + 1}.
                           </span>{' '}
                           <span className="text-[#18181B] dark:text-[#E4E4E7]">
-                            {tText(tm.name, locale)}
+                            <Ruby text={tText(tm.name, locale)} />
                           </span>
                         </span>
                         <span className="font-mono shrink-0 tabular-nums text-[#78716C] dark:text-[#A1A1AA]">
@@ -400,7 +446,7 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 font-medium text-[#1B3B5A] hover:underline dark:text-[#5B9BD5]"
                     >
-                      <span>{t.sources.labPortal}</span>
+                      <span><Ruby text={t.sources.labPortal} /></span>
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </a>
                     <span className="text-[#D4D1C9] dark:text-[#3F434F]" aria-hidden="true">/</span>
@@ -410,7 +456,7 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-[#57534E] hover:text-[#1B3B5A] hover:underline dark:text-[#A1A1AA] dark:hover:text-[#5B9BD5]"
                     >
-                      <span>{t.sources.researchmap}</span>
+                      <span><Ruby text={t.sources.researchmap} /></span>
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </a>
                     <span className="text-[#D4D1C9] dark:text-[#3F434F]" aria-hidden="true">/</span>
@@ -420,14 +466,14 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-[#57534E] hover:text-[#1B3B5A] hover:underline dark:text-[#A1A1AA] dark:hover:text-[#5B9BD5]"
                     >
-                      <span>{t.sources.kaken}</span>
+                      <span><Ruby text={t.sources.kaken} /></span>
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </a>
                   </div>
 
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-[#78716C] dark:text-[#A1A1AA]">
-                      {prof.jlptRequirement} · ¥{prof.recentFundingJpyM}M
+                      <Ruby text={prof.jlptRequirement} /> · ¥{prof.recentFundingJpyM}M
                     </span>
                     <motion.button
                       type="button"
@@ -436,7 +482,7 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
                       onClick={() => onInspectProfessor(prof)}
                       className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-[#1B3B5A] hover:underline dark:text-[#5B9BD5]"
                     >
-                      <span>{t.professor.inspectLab}</span>
+                      <span><Ruby text={t.professor.inspectLab} /></span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </motion.button>
                   </div>
@@ -444,7 +490,44 @@ export const ProfessorsView: React.FC<ProfessorsViewProps> = ({
               </InteractiveCard>
             );
           })}
-        </motion.div>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] px-4 py-3 text-xs dark:border-[#2B2E36] dark:bg-[#181A1E]">
+              <span className="font-mono tabular-nums text-[#57534E] dark:text-[#A1A1AA]">
+                <Ruby text={t.filters.pageInfo(safePage, totalPages)} /> ·{' '}
+                {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, professors.length)} /{' '}
+                {professors.length}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => {
+                    setPage(safePage - 1);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#E5E2DC] bg-[#F8F7F4] px-3 py-1.5 font-medium text-[#18181B] transition-colors hover:border-[#1B3B5A] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#2B2E36] dark:bg-[#111214] dark:text-[#F4F4F5] dark:hover:border-[#5B9BD5]"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span><Ruby text={t.filters.prevPage} /></span>
+                </button>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => {
+                    setPage(safePage + 1);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#E5E2DC] bg-[#F8F7F4] px-3 py-1.5 font-medium text-[#18181B] transition-colors hover:border-[#1B3B5A] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#2B2E36] dark:bg-[#111214] dark:text-[#F4F4F5] dark:hover:border-[#5B9BD5]"
+                >
+                  <span><Ruby text={t.filters.nextPage} /></span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

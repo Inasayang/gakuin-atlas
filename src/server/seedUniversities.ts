@@ -7,6 +7,23 @@ import { makeNats, NAT_LABELS } from './seedHelpers';
 import { buildImperialExpansionMajors } from './seedImperialExpansion';
 import { LOWER_TIER_MAJORS } from './seedLowerTierMajors';
 import { LOWER_TIER_UNIVERSITIES } from './seedLowerTierUniversities';
+import { MEXT_GRADUATE_MAJORS, MEXT_GRADUATE_UNIVERSITIES } from './seedMextUniversities';
+import { GLOBAL_UNIVERSITY_RANKINGS } from './seedRankings';
+import universityLogosRaw from './data/universityLogos.json';
+
+const UNIVERSITY_LOGOS: Record<string, string> = universityLogosRaw as Record<string, string>;
+
+function resolveOfficialLogoUrl(slug: string, officialUrl: string): string {
+  const curated = UNIVERSITY_LOGOS[slug];
+  if (curated && curated.startsWith('https://')) {
+    return curated;
+  }
+  try {
+    return `${new URL(officialUrl).origin}/favicon.ico`;
+  } catch {
+    return officialUrl;
+  }
+}
 
 export { NAT_LABELS };
 
@@ -40,7 +57,7 @@ const IMPERIAL_UNIVERSITIES: University[] = [
     acceptanceRatio: 2.99,
     internationalRatioPct: 26.8,
     tuitionJpy: 535800,
-    qsRank: 32,
+    qsRank: 36,
     officialUrl: 'https://www.u-tokyo.ac.jp/',
     admissionsUrl: 'https://www.u-tokyo.ac.jp/ja/admissions/graduate/e02_02.html',
     dataSourceUrl: 'https://www.u-tokyo.ac.jp/ja/students/edu-data/index.html',
@@ -100,7 +117,7 @@ const IMPERIAL_UNIVERSITIES: University[] = [
     acceptanceRatio: 2.8,
     internationalRatioPct: 21.4,
     tuitionJpy: 535800,
-    qsRank: 50,
+    qsRank: 57,
     officialUrl: 'https://www.kyoto-u.ac.jp/',
     admissionsUrl: 'https://www.kyoto-u.ac.jp/ja/admissions/grad',
     dataSourceUrl: 'https://www.kyoto-u.ac.jp/ja/about/data',
@@ -159,7 +176,7 @@ const IMPERIAL_UNIVERSITIES: University[] = [
     acceptanceRatio: 2.24,
     internationalRatioPct: 24.5,
     tuitionJpy: 535800,
-    qsRank: 107,
+    qsRank: 109,
     officialUrl: 'https://www.tohoku.ac.jp/',
     admissionsUrl: 'https://www.tohoku.ac.jp/en/admissions/',
     dataSourceUrl: 'https://www.tohoku.ac.jp/japanese/profile/about/10/about1001/',
@@ -218,7 +235,7 @@ const IMPERIAL_UNIVERSITIES: University[] = [
     acceptanceRatio: 2.17,
     internationalRatioPct: 22.8,
     tuitionJpy: 535800,
-    qsRank: 167,
+    qsRank: 170,
     officialUrl: 'https://www.kyushu-u.ac.jp/',
     admissionsUrl: 'https://www.kyushu-u.ac.jp/ja/admission/entrance/',
     dataSourceUrl: 'https://www.kyushu-u.ac.jp/ja/university/data/',
@@ -277,7 +294,7 @@ const IMPERIAL_UNIVERSITIES: University[] = [
     acceptanceRatio: 2.1,
     internationalRatioPct: 20.6,
     tuitionJpy: 535800,
-    qsRank: 173,
+    qsRank: 170,
     officialUrl: 'https://www.hokudai.ac.jp/',
     admissionsUrl: 'https://www.grad.hokudai.ac.jp/',
     dataSourceUrl: 'https://www.hokudai.ac.jp/introduction/information/brief/',
@@ -336,7 +353,7 @@ const IMPERIAL_UNIVERSITIES: University[] = [
     acceptanceRatio: 2.63,
     internationalRatioPct: 23.2,
     tuitionJpy: 535800,
-    qsRank: 86,
+    qsRank: 91,
     officialUrl: 'https://www.osaka-u.ac.jp/',
     admissionsUrl: 'https://www.osaka-u.ac.jp/en/admissions/graduate',
     dataSourceUrl: 'https://www.osaka-u.ac.jp/ja/guide/aboutuosaka/outline/data',
@@ -395,9 +412,9 @@ const IMPERIAL_UNIVERSITIES: University[] = [
     acceptanceRatio: 2.35,
     internationalRatioPct: 23.9,
     tuitionJpy: 535800,
-    qsRank: 152,
+    qsRank: 164,
     officialUrl: 'https://www.nagoya-u.ac.jp/',
-    admissionsUrl: 'https://admissions.g30.nagoya-u.ac.jp/',
+    admissionsUrl: 'https://www.nagoya-u.ac.jp/admissions/index.html',
     dataSourceUrl: 'https://www.nagoya-u.ac.jp/about-nu/profile/index.html',
     dataSourceLabel: {
       zh: '名古屋大学概要统计 & G30 国际项目公开数据 / MEXT',
@@ -428,22 +445,39 @@ const IMPERIAL_UNIVERSITIES: University[] = [
 ];
 
 export const SEED_UNIVERSITIES: University[] = [
-  ...IMPERIAL_UNIVERSITIES,
-  ...EXPANDED_UNIVERSITIES,
-  ...LOWER_TIER_UNIVERSITIES,
-].map((u) => {
-  const coords = getUniversityCoords(u.slug);
-  const scale = getUniversityOfficialScale(u.slug);
-  return {
-    ...u,
-    lat: coords.lat,
-    lng: coords.lng,
-    officialGradSchoolCount: scale.officialGradSchoolCount,
-    officialMajorCount: scale.officialMajorCount,
-    officialFacultyCount: scale.officialFacultyCount,
-    facultyDirectoryUrl: buildFacultyDirectoryUrl(u.name.ja),
-  };
-});
+  ...[
+    ...IMPERIAL_UNIVERSITIES,
+    ...EXPANDED_UNIVERSITIES,
+    ...LOWER_TIER_UNIVERSITIES,
+  ].map((u) => {
+    const coords = getUniversityCoords(u.slug);
+    const scale = getUniversityOfficialScale(u.slug);
+    const ranks = GLOBAL_UNIVERSITY_RANKINGS[u.slug];
+    return {
+      ...u,
+      theRank: ranks?.theRank,
+      usNewsRank: ranks?.usNewsRank,
+      csRank: ranks?.csRank,
+      logoUrl: resolveOfficialLogoUrl(u.slug, u.officialUrl),
+      lat: coords.lat,
+      lng: coords.lng,
+      officialGradSchoolCount: scale.officialGradSchoolCount,
+      officialMajorCount: scale.officialMajorCount,
+      officialFacultyCount: scale.officialFacultyCount,
+      facultyDirectoryUrl: buildFacultyDirectoryUrl(u.name.ja),
+    };
+  }),
+  ...MEXT_GRADUATE_UNIVERSITIES.map((u) => {
+    const ranks = GLOBAL_UNIVERSITY_RANKINGS[u.slug];
+    return {
+      ...u,
+      theRank: ranks?.theRank,
+      usNewsRank: ranks?.usNewsRank,
+      csRank: ranks?.csRank,
+      logoUrl: resolveOfficialLogoUrl(u.slug, u.officialUrl),
+    };
+  }),
+];
 
 const IMPERIAL_MAJORS: Major[] = [
   // UTokyo
@@ -484,7 +518,7 @@ const IMPERIAL_MAJORS: Major[] = [
     internationalPct: 28.1,
     englishProgram: true,
     departmentUrl: 'https://www.t.u-tokyo.ac.jp/',
-    admissionGuideUrl: 'https://www.t.u-tokyo.ac.jp/en/soe/admission',
+    admissionGuideUrl: 'https://www.t.u-tokyo.ac.jp/study-at-utokyo/soe',
     dataSourceLabel: { zh: '东大工学系研究科官方入试统计', ja: '東大工学系研究科 公式入試統計', en: 'UTokyo Engineering Admissions Stats' },
     examNote: { zh: '一般入试或IME英语书类面试', ja: '一般入試またはIME英語選抜', en: 'General Exam or IME English Track' },
     nationalities: makeNats([['JP', 374], ['CN', 88], ['KR', 18], ['DE', 14], ['US', 12], ['OTHER', 14]]),
@@ -889,7 +923,7 @@ const IMPERIAL_MAJORS: Major[] = [
     internationalPct: 31.3,
     englishProgram: true,
     departmentUrl: 'https://www.soec.nagoya-u.ac.jp/',
-    admissionGuideUrl: 'https://www.soec.nagoya-u.ac.jp/en/admission/',
+    admissionGuideUrl: 'https://www.soec.nagoya-u.ac.jp/admissions/',
     dataSourceLabel: { zh: '名古屋大学经济学研究科官方入试统计', ja: '名大経済学研究科 公式入試統計', en: 'NagoyaU Economics Admissions' },
     examNote: { zh: '经济学笔试或G30全英文经济学硕士', ja: '経済学筆記またはG30英語修士', en: 'Economics Written or G30 English Master' },
     nationalities: makeNats([['JP', 134], ['CN', 42], ['VN', 7], ['TW', 5], ['OTHER', 7]]),
@@ -901,4 +935,5 @@ export const SEED_MAJORS: Major[] = [
   ...buildImperialExpansionMajors(SEED_UNIVERSITIES),
   ...EXPANDED_MAJORS,
   ...LOWER_TIER_MAJORS,
+  ...MEXT_GRADUATE_MAJORS,
 ];

@@ -13,7 +13,7 @@ import { SEED_PROFESSORS } from './seedProfessors';
 import { SEED_MAJORS, SEED_UNIVERSITIES } from './seedUniversities';
 
 let dbInstance: Database | null = null;
-const SEED_VERSION = 'v7-official-scale-imperial-expansion';
+const SEED_VERSION = 'v17-the-usnews-csrankings-added';
 
 function ensureSchema(db: Database): void {
   db.exec(`
@@ -83,11 +83,26 @@ function ensureSchema(db: Database): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_majors_uni ON majors(university_slug);
+    CREATE INDEX IF NOT EXISTS idx_majors_uni_id ON majors(university_id);
     CREATE INDEX IF NOT EXISTS idx_profs_uni ON professors(university_slug);
+    CREATE INDEX IF NOT EXISTS idx_profs_uni_id ON professors(university_id);
     CREATE INDEX IF NOT EXISTS idx_teams_prof ON sub_teams(professor_id);
     CREATE INDEX IF NOT EXISTS idx_members_team ON lab_members(sub_team_id);
   `);
 }
+
+interface DataSnapshot {
+  universities: University[];
+  universitiesBySlug: Map<string, University>;
+  majors: Major[];
+  majorsBySlug: Map<string, Major[]>;
+  professors: Professor[];
+  professorsBySlug: Map<string, Professor[]>;
+  professorsById: Map<string, Professor>;
+  overview: OverviewStats;
+}
+
+let snapshotCache: DataSnapshot | null = null;
 
 function seedIfNeeded(db: Database): void {
   const versionRow = db
@@ -97,6 +112,8 @@ function seedIfNeeded(db: Database): void {
   if (versionRow?.value === SEED_VERSION && row && row.cnt >= SEED_UNIVERSITIES.length) {
     return;
   }
+
+  snapshotCache = null;
 
   const clearAndSeed = db.transaction(() => {
     db.exec('DELETE FROM lab_members; DELETE FROM sub_teams; DELETE FROM professors; DELETE FROM majors; DELETE FROM universities;');
@@ -206,148 +223,185 @@ export function getDatabase(): Database {
   return db;
 }
 
-export function getAllUniversitiesFromDb(): University[] {
+function loadSnapshotFromDb(): DataSnapshot {
   const db = getDatabase();
-  const rows = db
+
+  // Single O(N) GROUP BY join instead of O(N^2) correlated subqueries
+  const uniRows = db
     .query(`
-      SELECT u.payload,
-        (SELECT COUNT(*) FROM majors m WHERE m.university_id = u.id) as major_count,
-        (SELECT COUNT(*) FROM professors p WHERE p.university_id = u.id) as prof_count
+      SELECT
+        u.payload,
+        COALESCE(mc.cnt, 0) AS major_count,
+        COALESCE(pc.cnt, 0) AS prof_count
       FROM universities u
+      LEFT JOIN (SELECT university_id, COUNT(*) AS cnt FROM majors GROUP BY university_id) mc
+        ON mc.university_id = u.id
+      LEFT JOIN (SELECT university_id, COUNT(*) AS cnt FROM professors GROUP BY university_id) pc
+        ON pc.university_id = u.id
       ORDER BY u.founded_year ASC
     `)
     .all() as { payload: string; major_count: number; prof_count: number }[];
 
-  return rows.map((r) => ({
-    ...(JSON.parse(r.payload) as University),
-    majorCount: r.major_count,
-    professorCount: r.prof_count,
-  }));
-}
+  const universities: University[] = new Array(uniRows.length);
+  const universitiesBySlug = new Map<string, University>();
+  let totalGradStudents = 0;
+  let ratioSum = 0;
+  let intlSum = 0;
 
-export function getUniversityBySlugFromDb(slug: string): University | null {
-  const db = getDatabase();
-  const row = db
-    .query(`
-      SELECT u.payload,
-        (SELECT COUNT(*) FROM majors m WHERE m.university_id = u.id) as major_count,
-        (SELECT COUNT(*) FROM professors p WHERE p.university_id = u.id) as prof_count
-      FROM universities u
-      WHERE u.slug = ?
-    `)
-    .get(slug) as { payload: string; major_count: number; prof_count: number } | null;
+  for (let i = 0; i < uniRows.length; i++) {
+    const r = uniRows[i];
+    const uni: University = {
+      ...(JSON.parse(r.payload) as University),
+      majorCount: r.major_count,
+      professorCount: r.prof_count,
+    };
+    universities[i] = uni;
+    universitiesBySlug.set(uni.slug, uni);
+    totalGradStudents += uni.totalGradStudents;
+    ratioSum += uni.acceptanceRatio;
+    intlSum += uni.internationalRatioPct;
+  }
 
-  if (!row) return null;
-  return {
-    ...(JSON.parse(row.payload) as University),
-    majorCount: row.major_count,
-    professorCount: row.prof_count,
-  };
-}
+  const majorRows = db
+    .query('SELECT payload FROM majors ORDER BY acceptance_ratio DESC')
+    .all() as { payload: string }[];
 
-export function getAllMajorsFromDb(universitySlug?: string): Major[] {
-  const db = getDatabase();
-  const rows = universitySlug
-    ? (db
-        .query('SELECT payload FROM majors WHERE university_slug = ? ORDER BY acceptance_ratio DESC')
-        .all(universitySlug) as { payload: string }[])
-    : (db
-        .query('SELECT payload FROM majors ORDER BY acceptance_ratio DESC')
-        .all() as { payload: string }[]);
+  const majors: Major[] = new Array(majorRows.length);
+  const majorsBySlug = new Map<string, Major[]>();
 
-  return rows.map((r) => JSON.parse(r.payload) as Major);
-}
+  for (let i = 0; i < majorRows.length; i++) {
+    const m = JSON.parse(majorRows[i].payload) as Major;
+    majors[i] = m;
+    let bucket = majorsBySlug.get(m.universitySlug);
+    if (!bucket) {
+      bucket = [];
+      majorsBySlug.set(m.universitySlug, bucket);
+    }
+    bucket.push(m);
+  }
 
-function hydrateProfessors(profRows: { id: string; payload: string }[]): Professor[] {
-  if (profRows.length === 0) return [];
-  const db = getDatabase();
-
+  const profRows = db
+    .query('SELECT id, payload FROM professors')
+    .all() as { id: string; payload: string }[];
   const teamRows = db
     .query('SELECT id, professor_id, payload FROM sub_teams ORDER BY sort_order ASC')
     .all() as { id: string; professor_id: string; payload: string }[];
-
   const memberRows = db
     .query('SELECT sub_team_id, payload FROM lab_members ORDER BY sort_order ASC')
     .all() as { sub_team_id: string; payload: string }[];
 
   const membersByTeam = new Map<string, LabMember[]>();
-  for (const mr of memberRows) {
-    const arr = membersByTeam.get(mr.sub_team_id) || [];
+  for (let i = 0; i < memberRows.length; i++) {
+    const mr = memberRows[i];
+    let arr = membersByTeam.get(mr.sub_team_id);
+    if (!arr) {
+      arr = [];
+      membersByTeam.set(mr.sub_team_id, arr);
+    }
     arr.push(JSON.parse(mr.payload) as LabMember);
-    membersByTeam.set(mr.sub_team_id, arr);
   }
 
   const teamsByProf = new Map<string, ResearchSubTeam[]>();
-  for (const tr of teamRows) {
+  for (let i = 0; i < teamRows.length; i++) {
+    const tr = teamRows[i];
     const base = JSON.parse(tr.payload) as Omit<ResearchSubTeam, 'members'>;
     const team: ResearchSubTeam = {
       ...base,
       members: membersByTeam.get(tr.id) || [],
     };
-    const arr = teamsByProf.get(tr.professor_id) || [];
+    let arr = teamsByProf.get(tr.professor_id);
+    if (!arr) {
+      arr = [];
+      teamsByProf.set(tr.professor_id, arr);
+    }
     arr.push(team);
-    teamsByProf.set(tr.professor_id, arr);
   }
 
-  return profRows.map((pr) => {
+  const professors: Professor[] = new Array(profRows.length);
+  const professorsBySlug = new Map<string, Professor[]>();
+  const professorsById = new Map<string, Professor>();
+
+  for (let i = 0; i < profRows.length; i++) {
+    const pr = profRows[i];
     const base = JSON.parse(pr.payload) as Omit<Professor, 'subTeams'>;
-    return {
+    const prof: Professor = {
       ...base,
       subTeams: teamsByProf.get(pr.id) || [],
     };
-  });
+    professors[i] = prof;
+    professorsById.set(prof.id, prof);
+    let bucket = professorsBySlug.get(prof.universitySlug);
+    if (!bucket) {
+      bucket = [];
+      professorsBySlug.set(prof.universitySlug, bucket);
+    }
+    bucket.push(prof);
+  }
+
+  const uniCount = universities.length;
+  const overview: OverviewStats = {
+    universityCount: uniCount,
+    majorCount: majors.length,
+    professorCount: professors.length,
+    subTeamCount: teamRows.length,
+    memberCount: memberRows.length,
+    totalGradStudents,
+    averageAcceptanceRatio: uniCount > 0 ? Math.round((ratioSum / uniCount) * 100) / 100 : 0,
+    averageInternationalPct: uniCount > 0 ? Math.round((intlSum / uniCount) * 10) / 10 : 0,
+  };
+
+  return {
+    universities,
+    universitiesBySlug,
+    majors,
+    majorsBySlug,
+    professors,
+    professorsBySlug,
+    professorsById,
+    overview,
+  };
+}
+
+export function getSnapshot(): DataSnapshot {
+  if (!snapshotCache) {
+    snapshotCache = loadSnapshotFromDb();
+  }
+  return snapshotCache;
+}
+
+export function warmDatabaseSnapshot(): DataSnapshot {
+  return getSnapshot();
+}
+
+export function getAllUniversitiesFromDb(): University[] {
+  return getSnapshot().universities;
+}
+
+export function getUniversityBySlugFromDb(slug: string): University | null {
+  return getSnapshot().universitiesBySlug.get(slug) ?? null;
+}
+
+export function getAllMajorsFromDb(universitySlug?: string): Major[] {
+  const snap = getSnapshot();
+  if (universitySlug) {
+    return snap.majorsBySlug.get(universitySlug) ?? [];
+  }
+  return snap.majors;
 }
 
 export function getAllProfessorsFromDb(universitySlug?: string): Professor[] {
-  const db = getDatabase();
-  const rows = universitySlug
-    ? (db
-        .query('SELECT id, payload FROM professors WHERE university_slug = ?')
-        .all(universitySlug) as { id: string; payload: string }[])
-    : (db.query('SELECT id, payload FROM professors').all() as { id: string; payload: string }[]);
-  return hydrateProfessors(rows);
+  const snap = getSnapshot();
+  if (universitySlug) {
+    return snap.professorsBySlug.get(universitySlug) ?? [];
+  }
+  return snap.professors;
 }
 
 export function getProfessorByIdFromDb(id: string): Professor | null {
-  const db = getDatabase();
-  const row = db
-    .query('SELECT id, payload FROM professors WHERE id = ?')
-    .get(id) as { id: string; payload: string } | null;
-  if (!row) return null;
-  return hydrateProfessors([row])[0] || null;
+  return getSnapshot().professorsById.get(id) ?? null;
 }
 
 export function getOverviewStatsFromDb(): OverviewStats {
-  const db = getDatabase();
-  const uniStats = db
-    .query(`
-      SELECT
-        COUNT(*) as universityCount,
-        SUM(total_grad_students) as totalGradStudents,
-        AVG(acceptance_ratio) as avgRatio,
-        AVG(international_ratio_pct) as avgIntl
-      FROM universities
-    `)
-    .get() as {
-    universityCount: number;
-    totalGradStudents: number;
-    avgRatio: number;
-    avgIntl: number;
-  };
-
-  const majorCount = (db.query('SELECT COUNT(*) as c FROM majors').get() as { c: number }).c;
-  const professorCount = (db.query('SELECT COUNT(*) as c FROM professors').get() as { c: number }).c;
-  const subTeamCount = (db.query('SELECT COUNT(*) as c FROM sub_teams').get() as { c: number }).c;
-  const memberCount = (db.query('SELECT COUNT(*) as c FROM lab_members').get() as { c: number }).c;
-
-  return {
-    universityCount: uniStats.universityCount,
-    majorCount,
-    professorCount,
-    subTeamCount,
-    memberCount,
-    totalGradStudents: uniStats.totalGradStudents,
-    averageAcceptanceRatio: Math.round(uniStats.avgRatio * 100) / 100,
-    averageInternationalPct: Math.round(uniStats.avgIntl * 10) / 10,
-  };
+  return getSnapshot().overview;
 }
+

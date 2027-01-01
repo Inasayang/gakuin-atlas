@@ -1,8 +1,9 @@
 import { Globe, Moon, Sun } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import React from 'react';
 import type { UIStrings } from '../i18n/translations';
 import type { Locale } from '../shared/types';
+import { Ruby } from './FuriganaContext';
 import { EDITORIAL_EASE } from './MotionPrimitives';
 
 export type ActiveTab = 'universities' | 'map' | 'majors' | 'professors' | 'compare';
@@ -12,6 +13,8 @@ interface HeaderProps {
   onSelectTab: (tab: ActiveTab) => void;
   locale: Locale;
   onChangeLocale: (locale: Locale) => void;
+  furiganaEnabled: boolean;
+  onToggleFurigana: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
   compareCount: number;
@@ -29,6 +32,8 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectTab,
   locale,
   onChangeLocale,
+  furiganaEnabled,
+  onToggleFurigana,
   isDark,
   onToggleTheme,
   compareCount,
@@ -74,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <span>{item.label}</span>
+                  <span><Ruby text={item.label} /></span>
                   {item.badge !== undefined && item.badge > 0 && (
                     <motion.span
                       key={item.badge}
@@ -134,6 +139,47 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </div>
 
+          <AnimatePresence initial={false}>
+            {locale === 'ja' && (
+              <motion.button
+                key="furigana-toggle"
+                type="button"
+                role="switch"
+                aria-checked={furiganaEnabled}
+                aria-label={furiganaEnabled ? t.furigana.turnOff : t.furigana.turnOn}
+                title={furiganaEnabled ? t.furigana.turnOff : t.furigana.turnOn}
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.94 }}
+                transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
+                whileTap={{ scale: 0.96 }}
+                onClick={onToggleFurigana}
+                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3B5A] dark:focus-visible:outline-[#5B9BD5] ${
+                  furiganaEnabled
+                    ? 'border-[#1B3B5A]/40 bg-[#1B3B5A]/8 text-[#1B3B5A] hover:border-[#1B3B5A] dark:border-[#5B9BD5]/50 dark:bg-[#5B9BD5]/12 dark:text-[#7BB3E6] dark:hover:border-[#5B9BD5]'
+                    : 'border-[#E5E2DC] bg-[#FFFFFF] text-[#57534E] hover:border-[#1B3B5A] hover:text-[#18181B] dark:border-[#2B2E36] dark:bg-[#181A1E] dark:text-[#A1A1AA] dark:hover:border-[#5B9BD5] dark:hover:text-[#F4F4F5]'
+                }`}
+              >
+                <span className="hidden sm:inline">{t.furigana.label}</span>
+                <span className="sm:hidden">{t.furigana.shortLabel}</span>
+                <span
+                  aria-hidden="true"
+                  className={`relative inline-flex h-3.5 w-6 items-center rounded-full transition-colors ${
+                    furiganaEnabled
+                      ? 'bg-[#1B3B5A] dark:bg-[#5B9BD5]'
+                      : 'bg-[#D4D1C9] dark:bg-[#3A3E48]'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-2.5 w-2.5 rounded-full bg-white shadow-xs transition-transform dark:bg-[#111214] ${
+                      furiganaEnabled ? 'translate-x-3' : 'translate-x-0.5'
+                    }`}
+                  />
+                </span>
+              </motion.button>
+            )}
+          </AnimatePresence>
+
           <motion.button
             type="button"
             whileTap={{ scale: 0.94 }}
@@ -173,7 +219,7 @@ export const Header: React.FC<HeaderProps> = ({
                   : 'text-[#57534E] dark:text-[#A1A1AA]'
               }`}
             >
-              {item.label}
+              <Ruby text={item.label} />
               {item.badge !== undefined && item.badge > 0 ? ` (${item.badge})` : ''}
               {isActive && (
                 <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[#1B3B5A] dark:bg-[#5B9BD5]" />

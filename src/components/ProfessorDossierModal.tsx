@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import type { UIStrings } from '../i18n/translations';
 import { aggregateLabStats, tText } from '../shared/analytics';
 import type { Locale, Professor } from '../shared/types';
+import { Ruby } from './FuriganaContext';
 import { EDITORIAL_EASE } from './MotionPrimitives';
 import { NATIONALITY_COLOR_CLASS, NationalityBar } from './NationalityBar';
 
@@ -77,21 +78,21 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
         <div className="flex items-start justify-between gap-4 border-b border-[#E5E2DC] bg-[#FFFFFF] px-6 py-5 dark:border-[#2B2E36] dark:bg-[#181A1E]">
           <div>
             <p className="text-xs text-[#78716C] dark:text-[#A1A1AA]">
-              {tText(professor.universityName, locale)} · {tText(professor.graduateSchool, locale)} ·{' '}
-              {tText(professor.majorName, locale)}
+              <Ruby text={tText(professor.universityName, locale)} /> · <Ruby text={tText(professor.graduateSchool, locale)} /> ·{' '}
+              <Ruby text={tText(professor.majorName, locale)} />
             </p>
             <h2
               id="prof-dossier-title"
               className="mt-1 text-2xl font-semibold text-[#18181B] dark:text-[#F4F4F5]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              {tText(professor.name, locale)}{' '}
+              <Ruby text={tText(professor.name, locale)} />{' '}
               <span className="text-base font-normal text-[#78716C] dark:text-[#A1A1AA]">
-                · {tText(professor.title, locale)}
+                · <Ruby text={tText(professor.title, locale)} />
               </span>
             </h2>
             <p className="mt-1 text-sm font-medium text-[#1B3B5A] dark:text-[#5B9BD5]">
-              {tText(professor.labName, locale)}
+              <Ruby text={tText(professor.labName, locale)} />
             </p>
           </div>
 
@@ -106,7 +107,7 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
               }`}
             >
               {inCompare ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-              <span>{inCompare ? t.university.inCompare : t.university.addCompare}</span>
+              <span><Ruby text={inCompare ? t.university.inCompare : t.university.addCompare} /></span>
             </button>
             <button
               type="button"
@@ -124,19 +125,19 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
           {/* Research Overview + Metadata */}
           <section className="rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] p-4 dark:border-[#2B2E36] dark:bg-[#181A1E]">
             <p className="text-xs font-medium text-[#78716C] dark:text-[#A1A1AA]">
-              {t.professor.researchFocus}
+              <Ruby text={t.professor.researchFocus} />
             </p>
             <p className="mt-1 text-base font-medium text-[#18181B] dark:text-[#F4F4F5]">
-              {tText(professor.researchFocus, locale)}
+              <Ruby text={tText(professor.researchFocus, locale)} />
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-[#57534E] dark:text-[#A1A1AA]">
-              {tText(professor.researchSummary, locale)}
+              <Ruby text={tText(professor.researchSummary, locale)} />
             </p>
 
             <div className="mt-3 grid grid-cols-1 gap-2 border-t border-[#EFECE6] pt-3 text-xs sm:grid-cols-2 dark:border-[#252830]">
               <div className="flex items-center gap-2 text-[#57534E] dark:text-[#A1A1AA]">
                 <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{tText(professor.building, locale)}</span>
+                <span><Ruby text={tText(professor.building, locale)} /></span>
               </div>
               <div className="flex items-center gap-2 font-mono text-[#57534E] dark:text-[#A1A1AA]">
                 <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -151,7 +152,7 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D1C9] bg-[#F8F7F4] px-2.5 py-1 font-medium text-[#18181B] transition-colors hover:border-[#1B3B5A] hover:text-[#1B3B5A] dark:border-[#2B2E36] dark:bg-[#111214] dark:text-[#F4F4F5] dark:hover:border-[#5B9BD5] dark:hover:text-[#5B9BD5]"
               >
-                <span>{t.sources.labPortal}</span>
+                <span><Ruby text={t.sources.labPortal} /></span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
               <a
@@ -160,7 +161,7 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D1C9] bg-[#F8F7F4] px-2.5 py-1 font-medium text-[#18181B] transition-colors hover:border-[#1B3B5A] hover:text-[#1B3B5A] dark:border-[#2B2E36] dark:bg-[#111214] dark:text-[#F4F4F5] dark:hover:border-[#5B9BD5] dark:hover:text-[#5B9BD5]"
               >
-                <span>{t.sources.researchmap}</span>
+                <span><Ruby text={t.sources.researchmap} /></span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
               <a
@@ -169,34 +170,34 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D1C9] bg-[#F8F7F4] px-2.5 py-1 font-medium text-[#18181B] transition-colors hover:border-[#1B3B5A] hover:text-[#1B3B5A] dark:border-[#2B2E36] dark:bg-[#111214] dark:text-[#F4F4F5] dark:hover:border-[#5B9BD5] dark:hover:text-[#5B9BD5]"
               >
-                <span>{t.sources.kaken}</span>
+                <span><Ruby text={t.sources.kaken} /></span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-4 border-t border-[#EFECE6] pt-3 sm:grid-cols-4 dark:border-[#252830]">
               <div>
-                <p className="text-xs text-[#78716C] dark:text-[#A1A1AA]">{t.professor.subTeamsShort}</p>
+                <p className="text-xs text-[#78716C] dark:text-[#A1A1AA]"><Ruby text={t.professor.subTeamsShort} /></p>
                 <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-[#18181B] dark:text-[#F4F4F5]">
                   {stats.teamCount}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-[#78716C] dark:text-[#A1A1AA]">
-                  {t.professor.totalMembersLabel}
+                  <Ruby text={t.professor.totalMembersLabel} />
                 </p>
                 <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-[#18181B] dark:text-[#F4F4F5]">
                   {stats.totalMembers}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[#78716C] dark:text-[#A1A1AA]">{t.professor.jlpt}</p>
+                <p className="text-xs text-[#78716C] dark:text-[#A1A1AA]"><Ruby text={t.professor.jlpt} /></p>
                 <p className="mt-0.5 font-mono text-sm font-medium text-[#1B3B5A] dark:text-[#5B9BD5]">
-                  {professor.jlptRequirement}
+                  <Ruby text={professor.jlptRequirement} />
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[#78716C] dark:text-[#A1A1AA]">{t.professor.funding}</p>
+                <p className="text-xs text-[#78716C] dark:text-[#A1A1AA]"><Ruby text={t.professor.funding} /></p>
                 <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-[#18181B] dark:text-[#F4F4F5]">
                   ¥{professor.recentFundingJpyM}M
                 </p>
@@ -209,10 +210,10 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
             <div className="rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] p-4 dark:border-[#2B2E36] dark:bg-[#181A1E]">
               <div className="flex items-baseline justify-between">
                 <h3 className="text-sm font-semibold text-[#18181B] dark:text-[#F4F4F5]">
-                  {t.professor.labNationalityStats}
+                  <Ruby text={t.professor.labNationalityStats} />
                 </h3>
                 <span className="font-mono text-xs tabular-nums text-[#57534E] dark:text-[#A1A1AA]">
-                  {t.professor.intlCount(stats.internationalCount, stats.internationalPct)}
+                  <Ruby text={t.professor.intlCount(stats.internationalCount, stats.internationalPct)} />
                 </span>
               </div>
               <div className="mt-3">
@@ -223,10 +224,10 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
             <div className="rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] p-4 dark:border-[#2B2E36] dark:bg-[#181A1E]">
               <div className="flex items-baseline justify-between">
                 <h3 className="text-sm font-semibold text-[#18181B] dark:text-[#F4F4F5]">
-                  {t.professor.labBirthYearStats}
+                  <Ruby text={t.professor.labBirthYearStats} />
                 </h3>
                 <span className="font-mono text-xs tabular-nums text-[#57534E] dark:text-[#A1A1AA]">
-                  {t.professor.avgBirthYear}: {stats.averageBirthYear}
+                  <Ruby text={t.professor.avgBirthYear} />: {stats.averageBirthYear}
                 </span>
               </div>
               <div className="mt-3 flex h-16 items-end gap-2 border-b border-[#EFECE6] pb-1.5 dark:border-[#252830]">
@@ -265,7 +266,7 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
           <section className="space-y-4">
             <div className="flex flex-col gap-3">
               <h3 className="text-base font-semibold text-[#18181B] dark:text-[#F4F4F5]">
-                {t.professor.subTeamsTitle} ({professor.subTeams.length})
+                <Ruby text={t.professor.subTeamsTitle} /> ({professor.subTeams.length})
               </h3>
 
               {/* Sub-Team Selector Tabs */}
@@ -293,7 +294,7 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
                     />
                   )}
                   <span className="relative z-10">
-                    {t.professor.allTeams} ({stats.totalMembers})
+                    <Ruby text={t.professor.allTeams} /> ({stats.totalMembers})
                   </span>
                 </button>
 
@@ -320,7 +321,7 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
                         />
                       )}
                       <span className="relative z-10">
-                        {tText(team.name, locale)} ({team.members.length})
+                        <Ruby text={tText(team.name, locale)} /> ({team.members.length})
                       </span>
                     </button>
                   );
@@ -341,14 +342,14 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
                   <div className="rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] p-4 text-sm dark:border-[#2B2E36] dark:bg-[#181A1E]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-[#18181B] dark:text-[#F4F4F5]">
-                        {tText(activeTeam.name, locale)}
+                        <Ruby text={tText(activeTeam.name, locale)} />
                       </span>
                       <span className="text-xs text-[#57534E] dark:text-[#A1A1AA]">
-                        {t.professor.teamLead}: <strong className="font-medium text-[#18181B] dark:text-[#F4F4F5]">{activeTeam.leadName}</strong>
+                        <Ruby text={t.professor.teamLead} />: <strong className="font-medium text-[#18181B] dark:text-[#F4F4F5]"><Ruby text={activeTeam.leadName} /></strong>
                       </span>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#57534E] dark:text-[#A1A1AA]">
-                      {t.professor.teamFocus}: {tText(activeTeam.focus, locale)}
+                      <Ruby text={t.professor.teamFocus} />: <Ruby text={tText(activeTeam.focus, locale)} />
                     </p>
                   </div>
                 )}
@@ -356,17 +357,17 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
                 {/* Member Roster Table */}
                 <div className="overflow-x-auto rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] dark:border-[#2B2E36] dark:bg-[#181A1E]">
                   <div className="border-b border-[#EFECE6] px-4 py-3 text-xs font-medium text-[#57534E] dark:border-[#252830] dark:text-[#A1A1AA]">
-                    {t.professor.memberRoster}
+                    <Ruby text={t.professor.memberRoster} />
                   </div>
                   <table className="w-full min-w-[680px] border-collapse text-left text-xs" data-testid="member-roster-table">
                     <thead>
                       <tr className="border-b border-[#E5E2DC] bg-[#F8F7F4] text-[#57534E] dark:border-[#2B2E36] dark:bg-[#14161A] dark:text-[#A1A1AA]">
-                        <th className="px-4 py-2.5 font-medium">{t.professor.colName}</th>
-                        <th className="px-4 py-2.5 font-medium">{t.professor.colRole}</th>
-                        <th className="px-4 py-2.5 font-medium">{t.professor.colNationality}</th>
-                        <th className="px-4 py-2.5 font-medium">{t.professor.colBirth}</th>
-                        <th className="px-4 py-2.5 font-medium">{t.professor.colAlmaMater}</th>
-                        <th className="px-4 py-2.5 font-medium">{t.professor.colTopic}</th>
+                        <th className="px-4 py-2.5 font-medium"><Ruby text={t.professor.colName} /></th>
+                        <th className="px-4 py-2.5 font-medium"><Ruby text={t.professor.colRole} /></th>
+                        <th className="px-4 py-2.5 font-medium"><Ruby text={t.professor.colNationality} /></th>
+                        <th className="px-4 py-2.5 font-medium"><Ruby text={t.professor.colBirth} /></th>
+                        <th className="px-4 py-2.5 font-medium"><Ruby text={t.professor.colAlmaMater} /></th>
+                        <th className="px-4 py-2.5 font-medium"><Ruby text={t.professor.colTopic} /></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EFECE6] dark:divide-[#252830]">
@@ -379,10 +380,10 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
                           className="transition-colors hover:bg-[#F8F7F4] dark:hover:bg-[#1E2128]"
                         >
                           <td className="px-4 py-3 font-medium text-[#18181B] whitespace-nowrap dark:text-[#F4F4F5]">
-                            {m.name}
+                            <Ruby text={m.name} />
                           </td>
                           <td className="px-4 py-3 text-[#57534E] whitespace-nowrap dark:text-[#A1A1AA]">
-                            {t.roles[m.role]}
+                            <Ruby text={t.roles[m.role]} />
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <span className="inline-flex items-center gap-1.5 text-[#18181B] dark:text-[#E4E4E7]">
@@ -392,7 +393,7 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
                                 }`}
                                 aria-hidden="true"
                               />
-                              <span>{tText(m.nationality, locale)}</span>
+                              <span><Ruby text={tText(m.nationality, locale)} /></span>
                             </span>
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
@@ -401,14 +402,14 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
                             </span>
                             <span className="mx-1.5 text-[#A8A29E]" aria-hidden="true">·</span>
                             <span className="text-[#57534E] dark:text-[#A1A1AA]">
-                              {tText(m.birthplace, locale)}
+                              <Ruby text={tText(m.birthplace, locale)} />
                             </span>
                           </td>
                           <td className="px-4 py-3 text-[#57534E] whitespace-nowrap dark:text-[#A1A1AA]">
-                            {tText(m.almaMater, locale)}
+                            <Ruby text={tText(m.almaMater, locale)} />
                           </td>
                           <td className="px-4 py-3 text-[#18181B] dark:text-[#E4E4E7]">
-                            {tText(m.researchTopic, locale)}
+                            <Ruby text={tText(m.researchTopic, locale)} />
                           </td>
                         </motion.tr>
                       ))}
@@ -422,9 +423,9 @@ export const ProfessorDossierModal: React.FC<ProfessorDossierModalProps> = ({
           {/* Data Source & Attribution Note */}
           <section className="rounded-lg border border-[#E5E2DC] bg-[#FFFFFF] p-4 text-xs text-[#57534E] dark:border-[#2B2E36] dark:bg-[#181A1E] dark:text-[#A1A1AA]">
             <p className="font-medium text-[#18181B] dark:text-[#E4E4E7]">
-              {t.sources.dataSourcePrefix}: {tText(professor.dataSourceLabel, locale)}
+              <Ruby text={t.sources.dataSourcePrefix} />: <Ruby text={tText(professor.dataSourceLabel, locale)} />
             </p>
-            <p className="mt-1 leading-relaxed">{t.sources.labSourceDisclaimer}</p>
+            <p className="mt-1 leading-relaxed"><Ruby text={t.sources.labSourceDisclaimer} /></p>
           </section>
         </div>
       </motion.div>
