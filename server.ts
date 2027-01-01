@@ -1,7 +1,7 @@
 import { getRequestListener } from '@hono/node-server';
 import http from 'node:http';
 import path from 'node:path';
-import { createServer as createViteServer } from 'vite';
+// import { createServer as createViteServer } from 'vite';
 import { apiApp, warmApiCaches } from './src/server/api';
 import { getDatabase, warmDatabaseSnapshot } from './src/server/db';
 import { warmFuriganaTokenizer } from './src/server/furigana';
@@ -75,24 +75,25 @@ if (isProd) {
   console.log(`[Gakuin Atlas] Bun production server listening on http://0.0.0.0:${PORT}`);
 } else {
   const apiListener = getRequestListener(apiApp.fetch);
-  const vite = await createViteServer({
-    server: {
-      middlewareMode: true,
-      hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
-    },
-    appType: 'spa',
-  });
-
-  const server = http.createServer((req, res) => {
-    if (req.url && req.url.startsWith('/api/')) {
-      apiListener(req, res);
-      return;
-    }
-    vite.middlewares(req, res);
-  });
-
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Teidai Atlas] Bun + Hono + Vite dev server listening on http://0.0.0.0:${PORT}`);
-  });
+  if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: {
+        middlewareMode: true,
+        hmr: process.env.DISABLE_HMR !== 'true',
+        watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      },
+      appType: 'spa',
+    });
+    const server = http.createServer((req, res) => {
+      if (req.url && req.url.startsWith('/api/')) {
+        apiListener(req, res);
+        return;
+      }
+      vite.middlewares(req, res);
+    });
+    server.listen(PORT, '0.0.0.0', () => {
+      console.log(`[Gakuin Atlas] Bun + Hono + Vite dev server listening on http://0.0.0.0:${PORT}`);
+    });
+  }
 }
