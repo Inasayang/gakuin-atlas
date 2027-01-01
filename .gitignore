@@ -7,7 +7,7 @@ coverage/
 .env*
 !.env.example
 *.md
+!README.md
 dist*
 deploy
 .data/
-
